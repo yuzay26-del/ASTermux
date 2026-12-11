@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">TV Bekçi</string>
+    <string name="erisilebilirlik_aciklama">TV Bekçi, ayarlanan saatler dışında veya yasaklı içerik oynatıldığında TV\'yi uyku moduna almak için bu izni kullanır. Ekrandaki içeriği okumaz.</string>
+</resources>
