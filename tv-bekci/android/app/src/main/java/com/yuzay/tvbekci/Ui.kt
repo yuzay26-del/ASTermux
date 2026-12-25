@@ -57,11 +57,23 @@ fun Context.dugme(t: String, renk: Int = Renk.CIZGI, tik: () -> Unit) = Button(t
 
 fun Context.kart(vararg cocuk: View) = LinearLayout(this).apply {
     orientation = LinearLayout.VERTICAL; background = zemin(Renk.KART, 16, 1)
-    setPadding(dp(20), dp(16), dp(20), dp(16)); cocuk.forEach { addView(it) }
+    val yan = dp(if (dar) 12 else 20); setPadding(yan, dp(16), yan, dp(16)); cocuk.forEach { addView(it) }
 }
 
 fun Context.dikey(bosluk: Int = 12) = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; dividerPadding = dp(bosluk) }
 fun Context.yatay() = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+
+/** Telefon gibi dar ekran mı? (TV: 960 dp) */
+val Context.dar get() = resources.configuration.screenWidthDp < 600
+
+/** Ekran kenar boşluğu: TV'de geniş, telefonda dar */
+val Context.kenar get() = dp(if (dar) 16 else 48)
+
+/** Düğme grubu: TV'de yan yana, telefonda alt alta (yazılar sıkışmasın) */
+fun Context.grup() = if (!dar) yatay() else dikey().apply {
+    showDividers = LinearLayout.SHOW_DIVIDER_MIDDLE; dividerPadding = 0
+    dividerDrawable = GradientDrawable().apply { setColor(Color.TRANSPARENT); setSize(0, dp(10)) }
+}
 
 fun ViewGroup.ekle(v: View, ust: Int = 0, agirlik: Float = 0f, genislik: Int = ViewGroup.LayoutParams.MATCH_PARENT): View {
     val lp = if (this is LinearLayout && orientation == LinearLayout.HORIZONTAL)

@@ -14,8 +14,9 @@ ayarlar TV'de kumandayla (PIN'li) veya telefondan `http://<tv-ip>:8090`.
 
 ## Derleme
 - JDK 17+, Android SDK 34: `cd tv-bekci/android && gradle assembleRelease`
-- İmza anahtarı `tv-bekci/android/imza/tvbekci.jks` git'e girmez. Anahtarsız derleme debug imzası alır,
-  kurulu sürümün üstüne kurulamaz; `adb uninstall com.yuzay.tvbekci` gerekir ve ayarları sıfırlar (önce sor).
+- İmza anahtarı `tv-bekci/android/imza/tvbekci.jks` git'e girmez. **1.0.0'ı imzalayan anahtar değil**: 1.0.1, stick'teki
+  1.0.0'ın üstüne kurulamaz; `adb uninstall com.yuzay.tvbekci` gerekir ve PIN dahil ayarları sıfırlar (önce sor).
+  `kur.sh` üstüne kuramazsa bu kaldırmayı sormadan yapar.
 
 ## Gerçek cihazda doğrulanmamış
 - `GLOBAL_ACTION_LOCK_SCREEN` TV'yi uyutmayabilir (günlükte "Uyku komutu reddedildi").

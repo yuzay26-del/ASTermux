@@ -24,7 +24,7 @@ class AyarActivity : Activity() {
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
         a = Depo.oku(this)
-        val kok = dikey().apply { setPadding(dp(48), dp(28), dp(48), dp(40)) }
+        val kok = dikey().apply { setPadding(kenar, dp(28), kenar, dp(40)) }
         setContentView(ScrollView(this).apply { setBackgroundColor(Renk.BG); addView(kok) })
 
         kok.ekle(yatay().apply {
@@ -33,7 +33,7 @@ class AyarActivity : Activity() {
         })
 
         // Hızlı işlemler
-        kok.ekle(yatay().apply {
+        kok.ekle(grup().apply {
             ekle(dugme("⏻  TV'yi şimdi kapat", Renk.KOTU) {
                 val s = BekciServisi.calisan
                 if (s == null) Toast.makeText(context, "Bekçi kapalı — erişilebilirlik iznini aç", Toast.LENGTH_LONG).show()
@@ -64,20 +64,23 @@ class AyarActivity : Activity() {
         ), ust = 8)
 
         // Haftalık saatler
-        kok.ekle(yazi("HAFTALIK SAATLER  ·  OK ile saati seç", 13f, Renk.SOLUK, true), ust = 24)
+        kok.ekle(yazi("HAFTALIK SAATLER  ·  ${if (dar) "saate dokun" else "OK ile saati seç"}", 13f, Renk.SOLUK, true), ust = 24)
         val bugun = LocalDateTime.now().dayOfWeek.value - 1
         val gunKart = kart()
         for (i in 0 until 7) {
-            val r = yatay().apply {
+            val r = (if (dar) dikey() else yatay()).apply {
                 setPadding(dp(8), dp(4), dp(8), dp(4))
                 if (i == bugun) background = zemin(android.graphics.Color.parseColor("#1f2a44"), 10)
                 ekle(yazi(Kurallar.GUNLER[i], 18f, if (i >= 5) Renk.UYARI else Renk.YAZI, true).apply { minWidth = dp(130) })
-                acB[i] = dugme("", Renk.BG) { saatSec(i, true) }.also { ekle(it, agirlik = 1f) }
-                kapatB[i] = dugme("", Renk.BG) { saatSec(i, false) }.also { ekle(it, agirlik = 1f) }
+                // Telefonda gün adı üstte, iki saat düğmesi altında yan yana
+                val saatler = if (dar) yatay().also { ekle(it, ust = 4) } else this
+                acB[i] = dugme("", Renk.BG) { saatSec(i, true) }.also { saatler.ekle(it, agirlik = 1f) }
+                kapatB[i] = dugme("", Renk.BG) { saatSec(i, false) }.also { saatler.ekle(it, agirlik = 1f) }
+                if (dar) listOf(acB[i], kapatB[i]).forEach { it?.setPadding(dp(6), dp(12), dp(6), dp(12)) }
             }
             gunKart.ekle(r, ust = if (i == 0) 0 else 6)
         }
-        gunKart.ekle(yatay().apply {
+        gunKart.ekle(grup().apply {
             ekle(dugme("Pazartesi → hafta içi") { kopyala(0, 1..4) }, agirlik = 1f)
             ekle(dugme("Cumartesi → Pazar") { kopyala(5, 6..6) }, agirlik = 1f)
             ekle(dugme("Pazartesi → hepsi") { kopyala(0, 1..6) }, agirlik = 1f)

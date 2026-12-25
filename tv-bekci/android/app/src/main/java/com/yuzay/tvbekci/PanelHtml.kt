@@ -6,13 +6,14 @@ object PanelHtml {
     fun esc(s: String) = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;").replace("'", "&#39;")
 
     private const val CSS = """
-:root{--bg:#0f1115;--kart:#191c23;--cizgi:#2a2f3a;--yazi:#e8eaf0;--soluk:#8b93a5;--ana:#5b8cff;--iyi:#2fbf71;--kotu:#ef4f4f;--uyari:#f0a830}
+:root{color-scheme:dark;--bg:#0f1115;--kart:#191c23;--cizgi:#2a2f3a;--yazi:#e8eaf0;--soluk:#8b93a5;--ana:#5b8cff;--iyi:#2fbf71;--kotu:#ef4f4f;--uyari:#f0a830}
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--yazi);font-size:16px}
-main{max-width:520px;margin:auto;padding:16px 14px 110px}
+main{max-width:520px;margin:auto;padding:16px 14px calc(120px + env(safe-area-inset-bottom))}
 h1{font-size:1.25rem;margin:4px 0 14px;display:flex;justify-content:space-between;align-items:center}
 h2{font-size:.8rem;text-transform:uppercase;letter-spacing:.08em;color:var(--soluk);margin:22px 0 8px}
 .kart{background:var(--kart);border:1px solid var(--cizgi);border-radius:14px;padding:14px}
 .durum{display:flex;gap:12px;align-items:center}.nokta{width:14px;height:14px;border-radius:50%;flex:none}
+.durum>div:last-child,.anahtar>div{min-width:0;overflow-wrap:anywhere}
 .buyuk{font-size:1.15rem;font-weight:600}.soluk{color:var(--soluk);font-size:.88rem}
 .btnler{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
 button,.btn{font:inherit;border:0;border-radius:12px;padding:13px 10px;font-weight:600;cursor:pointer;color:#fff;background:var(--cizgi);text-align:center;text-decoration:none}
@@ -22,19 +23,20 @@ button,.btn{font:inherit;border:0;border-radius:12px;padding:13px 10px;font-weig
 .sw span{position:absolute;inset:0;background:var(--cizgi);border-radius:30px;transition:.2s}
 .sw span:before{content:"";position:absolute;width:24px;height:24px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s}
 .sw input:checked+span{background:var(--iyi)}.sw input:checked+span:before{transform:translateX(20px)}
-.gun{display:grid;grid-template-columns:44px minmax(0,1fr) minmax(0,1fr) 30px;gap:8px;align-items:center;padding:7px 0}
+.gun{display:grid;grid-template-columns:38px minmax(0,1fr) minmax(0,1fr) 40px;gap:6px;align-items:center;padding:7px 0}
 .gun.bugun{background:#1f2a44;margin:0 -8px;padding:7px 8px;border-radius:10px}
 .gun b{font-size:.9rem}.hs b{color:var(--uyari)}
 input[type=time],input[type=password],textarea,select{width:100%;font:inherit;background:#0f1115;color:var(--yazi);border:1px solid var(--cizgi);border-radius:10px;padding:9px}
-input[type=time]{padding:8px 6px}.sil{background:none;color:var(--soluk);padding:4px;font-size:1.1rem}
+input[type=time]{padding:8px 6px}.sil{background:none;color:var(--soluk);padding:0;height:44px;font-size:1.1rem}
 .kopya{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
 textarea{min-height:90px;resize:vertical}
-.alt{position:fixed;left:0;right:0;bottom:0;background:linear-gradient(transparent,var(--bg) 35%);padding:26px 14px 14px}
+.alt{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--cizgi);padding:10px 14px calc(12px + env(safe-area-inset-bottom))}
 .alt button{width:100%;max-width:520px;display:block;margin:auto;padding:16px;font-size:1.05rem}
-.mesaj{border-radius:12px;padding:12px;margin-bottom:12px;font-weight:500}.ok{background:#173d2a}.hata{background:#4a1d1d}
-.log{font-family:ui-monospace,monospace;font-size:.78rem;color:var(--soluk);white-space:pre-wrap;line-height:1.5}
+.mesaj{border-radius:12px;padding:12px;margin-bottom:12px;font-weight:500;overflow-wrap:anywhere}.ok{background:#173d2a}.hata{background:#4a1d1d}
+.log{font-family:ui-monospace,monospace;font-size:.78rem;color:var(--soluk);white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}
 label.blok{display:block;margin:10px 0 4px;font-size:.9rem}
 .giris{max-width:340px;margin:18vh auto;text-align:center}.giris input{text-align:center;font-size:1.6rem;letter-spacing:.4em;margin:14px 0;width:100%;background:#0f1115;color:var(--yazi);border:1px solid var(--cizgi);border-radius:10px;padding:9px}
+@media(max-width:350px){input[type=time]::-webkit-calendar-picker-indicator{display:none}}
 """
 
     private fun iskelet(govde: String) =
@@ -123,4 +125,4 @@ window.addEventListener('beforeunload',e=>{if(degisti){e.preventDefault();e.retu
     }
 }
 
-object BuildConfigSurum { const val AD = "1.0.0" }
+object BuildConfigSurum { const val AD = "1.0.1" }

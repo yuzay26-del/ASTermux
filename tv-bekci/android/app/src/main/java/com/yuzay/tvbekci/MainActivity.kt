@@ -32,7 +32,7 @@ class MainActivity : Activity() {
 
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
-        kok = dikey().apply { setPadding(dp(48), dp(32), dp(48), dp(32)) }
+        kok = dikey().apply { setPadding(kenar, dp(32), kenar, dp(32)) }
         setContentView(ScrollView(this).apply { setBackgroundColor(Renk.BG); isFillViewport = true; addView(kok) })
     }
 
@@ -83,7 +83,7 @@ class MainActivity : Activity() {
 
         kok.ekle(yatay().apply {
             ekle(yazi("📺  TV Bekçi", 30f, kalin = true), agirlik = 1f)
-            ekle(yazi("Kumandayla gez · OK ile seç", 14f, Renk.SOLUK))
+            if (!dar) ekle(yazi("Kumandayla gez · OK ile seç", 14f, Renk.SOLUK))
         })
 
         val durum = kart(
@@ -98,7 +98,7 @@ class MainActivity : Activity() {
         )
         kok.ekle(durum, ust = 20)
 
-        val butonlar = yatay()
+        val butonlar = grup()
         if (!erisim) butonlar.ekle(dugme("Erişilebilirliği aç", Renk.KOTU) {
             izinYardim("Erişilebilirlik", "Açılan listede “TV Bekçi”yi bul ve AÇ.\n\nListede yoksa veya gri ise: kurulum betiğini (Termux) çalıştır, izni kendisi verir.") {
                 ayarAc(Settings.ACTION_ACCESSIBILITY_SETTINGS)
@@ -130,18 +130,19 @@ class MainActivity : Activity() {
     }
 
     private fun ilkKurulum() {
-        kok.gravity = Gravity.CENTER_HORIZONTAL
-        kok.ekle(yazi("📺  TV Bekçi'ye hoş geldin", 30f, kalin = true).apply { gravity = Gravity.CENTER })
-        kok.ekle(yazi("Önce ayarları korumak için bir PIN belirle (en az 4 rakam).\nBu PIN'i çocuklara söyleme; telefon panelinde de bunu kullanacaksın.",
-            17f, Renk.SOLUK).apply { gravity = Gravity.CENTER }, ust = 12)
         // Ekran zaten kuruluysa (ör. ayarlardan dönüş) yeniden kurma: yazılan PIN kaybolmasın
         if (kurulumda && kok.childCount > 0) return
         kurulumda = true
         kok.removeAllViews()
+        kok.gravity = Gravity.CENTER_HORIZONTAL
+        kok.ekle(yazi("📺  TV Bekçi'ye hoş geldin", 30f, kalin = true).apply { gravity = Gravity.CENTER })
+        kok.ekle(yazi("Önce ayarları korumak için bir PIN belirle (en az 4 rakam).\nBu PIN'i çocuklara söyleme; telefon panelinde de bunu kullanacaksın.",
+            17f, Renk.SOLUK).apply { gravity = Gravity.CENTER }, ust = 12)
         val p1 = pinGirdisi("Yeni PIN").apply { id = R.id.pin_yeni }
         val p2 = pinGirdisi("PIN tekrar").apply { id = R.id.pin_tekrar }
         val kutu = dikey().apply { ekle(p1); ekle(p2, ust = 12) }
-        kok.ekle(kutu, ust = 24, genislik = dp(360))
+        val en = if (dar) -1 else dp(360)   // -1: ekran genişliği
+        kok.ekle(kutu, ust = 24, genislik = en)
         val kaydet = dugme("PIN'i kaydet", Renk.ANA) {
             val a = p1.text.toString(); val b = p2.text.toString()
             when {
@@ -157,7 +158,7 @@ class MainActivity : Activity() {
                 }
             }
         }.apply { id = R.id.btn_pin_kaydet }
-        kok.ekle(kaydet, ust = 16, genislik = dp(360))
+        kok.ekle(kaydet, ust = 16, genislik = en)
         // Klavyede "İleri" -> ikinci kutu, "Bitti" -> kaydet (odak düğmeye taşınır, imleç yukarı kaçmaz)
         p1.sonraki(p2)
         p2.bitince { kaydet.requestFocus(); kaydet.performClick() }
