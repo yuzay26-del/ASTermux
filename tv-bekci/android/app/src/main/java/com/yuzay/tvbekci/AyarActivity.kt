@@ -2,7 +2,6 @@ package com.yuzay.tvbekci
 
 import android.app.Activity
 import android.app.AlertDialog
-import android.app.TimePickerDialog
 import android.os.Bundle
 import android.text.InputType
 import android.view.Gravity
@@ -47,6 +46,13 @@ class AyarActivity : Activity() {
                 Depo.yaz(this@AyarActivity, kopyaKaydet())
                 Depo.log(this@AyarActivity, "TV'den ek süre: ${a.ekSureBitis.substring(11, 16)} saatine kadar")
                 Toast.makeText(context, "Ek süre: ${a.ekSureBitis.substring(11, 16)} saatine kadar", Toast.LENGTH_LONG).show()
+            }, agirlik = 1f)
+            ekle(dugme("Ek süreyi iptal et") {
+                if (Kurallar.ekSure(a, LocalDateTime.now()) == null) { Toast.makeText(context, "Aktif ek süre yok", Toast.LENGTH_SHORT).show(); return@dugme }
+                a.ekSureBitis = ""
+                Depo.yaz(this@AyarActivity, kopyaKaydet())
+                Depo.log(this@AyarActivity, "TV'den ek süre iptal edildi")
+                Toast.makeText(context, "Ek süre iptal edildi", Toast.LENGTH_SHORT).show()
             }, agirlik = 1f)
         }, ust = 16)
 
@@ -114,6 +120,9 @@ class AyarActivity : Activity() {
         kok.ekle(dugme("💾  Kaydet ve çık", Renk.IYI) { kaydet() }, ust = 28)
     }
 
+    override fun onResume() { super.onResume(); Ekranlar.onde++ }
+    override fun onPause() { super.onPause(); Ekranlar.onde-- }
+
     private fun aralikAd() = Kurallar.ARALIKLAR.firstOrNull { it.first == a.aralik }?.second ?: "${a.aralik} sn"
 
     /** Ek süre gibi anlık işlemlerde, ekrandaki kaydedilmemiş değişiklikleri ezmemek için diskteki ayarın üstüne sadece ek süreyi yaz */
@@ -134,22 +143,16 @@ class AyarActivity : Activity() {
 
     private fun saatSec(gun: Int, acilis: Boolean) {
         val mevcut = if (acilis) a.gunler[gun].ac else a.gunler[gun].kapat
-        val (s, d) = mevcut.split(":").let { if (it.size == 2) it[0].toInt() to it[1].toInt() else (if (acilis) 8 to 0 else 20 to 0) }
-        val dlg = TimePickerDialog(this, android.R.style.Theme_Material_Dialog_Alert, { _, ss, dd ->
-            val t = "%02d:%02d".format(ss, dd)
-            val ac = if (acilis) t else a.gunler[gun].ac
-            val kp = if (acilis) a.gunler[gun].kapat else t
-            val hata = Kurallar.gunHatasi(ac, kp)
-            if (hata != null) { Toast.makeText(this, "${Kurallar.GUNLER[gun]}: $hata", Toast.LENGTH_LONG).show(); return@TimePickerDialog }
-            if (acilis) a.gunler[gun].ac = t else a.gunler[gun].kapat = t
-            degisti = true; saatleriGoster()
-        }, s, d, true)
-        dlg.setTitle("${Kurallar.GUNLER[gun]} · ${if (acilis) "açılabilir" else "kapanır"}")
-        dlg.setButton(AlertDialog.BUTTON_NEUTRAL, "Sınırı kaldır") { _, _ ->
-            if (acilis) a.gunler[gun].ac = "" else a.gunler[gun].kapat = ""
-            degisti = true; saatleriGoster()
-        }
-        dlg.show()
+        saatSecici("${Kurallar.GUNLER[gun]} · ${if (acilis) "açılış (bu saatten önce kapalı)" else "kapanış (bu saatte kapanır)"}",
+            mevcut, if (acilis) 8 to 0 else 20 to 0,
+            sec = { t ->
+                val ac = if (acilis) t else a.gunler[gun].ac
+                val kp = if (acilis) a.gunler[gun].kapat else t
+                val hata = Kurallar.gunHatasi(ac, kp)
+                if (hata != null) Toast.makeText(this, "${Kurallar.GUNLER[gun]}: $hata", Toast.LENGTH_LONG).show()
+                else { if (acilis) a.gunler[gun].ac = t else a.gunler[gun].kapat = t; degisti = true; saatleriGoster() }
+            },
+            kaldir = { if (acilis) a.gunler[gun].ac = "" else a.gunler[gun].kapat = ""; degisti = true; saatleriGoster() })
     }
 
     private fun kopyala(kaynak: Int, hedef: IntRange) {
@@ -163,12 +166,16 @@ class AyarActivity : Activity() {
         val d = AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert).setTitle("PIN'i değiştir")
             .setView(dikey().apply { setPadding(dp(24), dp(8), dp(24), 0); ekle(p1); ekle(p2, ust = 10) })
             .setPositiveButton("Kaydet", null).setNegativeButton("Vazgeç", null).create()
+        p1.id = android.view.View.generateViewId(); p2.id = android.view.View.generateViewId()
         d.setOnShowListener {
-            d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+            val kaydetB = d.getButton(AlertDialog.BUTTON_POSITIVE)
+            p1.sonraki(p2); p2.bitince { kaydetB.requestFocus(); kaydetB.performClick() }
+            p1.requestFocus()
+            kaydetB.setOnClickListener {
                 val x = p1.text.toString()
                 when {
-                    x.length < 4 -> p1.error = "En az 4 rakam"
-                    x != p2.text.toString() -> p2.error = "Aynı değil"
+                    x.length < 4 -> { p1.error = "En az 4 rakam"; p1.requestFocus() }
+                    x != p2.text.toString() -> { p2.text.clear(); p2.error = "Aynı değil"; p2.requestFocus() }
                     else -> {
                         val disk = Depo.oku(this); disk.pin = x; Depo.yaz(this, disk); a.pin = x
                         Depo.log(this, "PIN değiştirildi"); d.dismiss()

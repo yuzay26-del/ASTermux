@@ -39,6 +39,9 @@ class BekciServisi : AccessibilityService() {
     private var oncekiEkran = false
     private var sonFiltre = 0L
     private var izinUyarildi = false
+    private var sonRedKaydi = 0L
+    private var sonKapatma = 0L
+    private var sonSebep = ""
 
     private val tur = object : Runnable {
         override fun run() {
@@ -92,7 +95,12 @@ class BekciServisi : AccessibilityService() {
         if (simdiMs - ekranAcilis < BEKLEME_MS) return   // TV yeni açıldı, biraz bekle
 
         val a = Depo.oku(this)
-        if (Kurallar.engelliMi(a, LocalDateTime.now())) { kapat("Saat sınırı dışında"); return }
+        // Ebeveyn TV'de ayar yaparken (TV Bekçi ekranı önde) saat sınırı TV'yi kapatmasın;
+        // bu ekranda izlenebilecek içerik yok, kaçış yolu olmaz.
+        if (Kurallar.engelliMi(a, LocalDateTime.now())) {
+            if (Ekranlar.onde > 0) return
+            kapat("Saat sınırı dışında"); return
+        }
         if (a.filtreAktif && simdiMs - sonFiltre >= a.aralik * 1000L - 1000) {
             sonFiltre = simdiMs
             yasakliOynayan(a)?.let { kapat("Yasaklı içerik: $it") }
@@ -128,11 +136,16 @@ class BekciServisi : AccessibilityService() {
     /** Medyayı durdur, ana ekrana dön, TV'yi uyut */
     fun kapat(sebep: String) {
         if (Looper.myLooper() != Looper.getMainLooper()) { h.post { kapat(sebep) }; return }
-        Depo.log(this, "$sebep -> TV uyutuldu")
+        val simdi = SystemClock.elapsedRealtime()
+        val tekrar = simdi - sonKapatma < 5 * 60_000L && sebep == sonSebep
+        sonKapatma = simdi; sonSebep = sebep
+        if (!tekrar) Depo.log(this, "$sebep -> TV uyutuldu")
         oynayanlar()?.forEach { runCatching { it.transportControls.pause(); it.transportControls.stop() } }
         performGlobalAction(GLOBAL_ACTION_HOME)
         h.postDelayed({
-            if (!performGlobalAction(GLOBAL_ACTION_LOCK_SCREEN)) Depo.log(this, "Uyku komutu reddedildi")
+            if (!performGlobalAction(GLOBAL_ACTION_LOCK_SCREEN) && SystemClock.elapsedRealtime() - sonRedKaydi > 10 * 60_000L) {
+                sonRedKaydi = SystemClock.elapsedRealtime(); Depo.log(this, "Uyku komutu reddedildi")
+            }
         }, 700)
         oncekiEkran = false
     }

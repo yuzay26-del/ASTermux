@@ -3,4 +3,7 @@
     <item name="btn_erisim" type="id" />
     <item name="btn_bildirim" type="id" />
     <item name="btn_ayarlar" type="id" />
+    <item name="pin_yeni" type="id" />
+    <item name="pin_tekrar" type="id" />
+    <item name="btn_pin_kaydet" type="id" />
 </resources>

@@ -11,7 +11,10 @@ import android.text.InputFilter
 import android.text.InputType
 import android.util.TypedValue
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.View
+import android.view.inputmethod.EditorInfo
+import android.widget.NumberPicker
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.EditText
@@ -76,19 +79,83 @@ fun Context.pinGirdisi(ipucu: String = "PIN") = EditText(this).apply {
     setPadding(dp(14), dp(12), dp(14), dp(12))
 }
 
+/** Kendi ekranlarımızdan biri önde mi? (Ayar yaparken TV'nin saat sınırıyla kapanmaması için) */
+object Ekranlar {
+    @Volatile var onde = 0
+        set(v) { field = v.coerceAtLeast(0) }
+}
+
+/** Klavyede "İleri": sonraki kutuya geç */
+fun EditText.sonraki(hedef: View) {
+    imeOptions = EditorInfo.IME_ACTION_NEXT or EditorInfo.IME_FLAG_NO_EXTRACT_UI
+    nextFocusDownId = hedef.id.takeIf { it != View.NO_ID } ?: nextFocusDownId
+    setOnEditorActionListener { _, eylem, olay ->
+        val enter = olay?.keyCode == KeyEvent.KEYCODE_ENTER && olay.action == KeyEvent.ACTION_DOWN
+        if (eylem == EditorInfo.IME_ACTION_NEXT || eylem == EditorInfo.IME_ACTION_DONE || enter) { hedef.requestFocus(); true } else false
+    }
+}
+
+/** Klavyede "Bitti": işlemi yap */
+fun EditText.bitince(is_: () -> Unit) {
+    imeOptions = EditorInfo.IME_ACTION_DONE or EditorInfo.IME_FLAG_NO_EXTRACT_UI
+    setOnEditorActionListener { _, eylem, olay ->
+        val enter = olay?.keyCode == KeyEvent.KEYCODE_ENTER && olay.action == KeyEvent.ACTION_DOWN
+        if (eylem == EditorInfo.IME_ACTION_DONE || eylem == EditorInfo.IME_ACTION_NEXT || enter) { is_(); true } else false
+    }
+}
+
+/** TV'de 5 yanlış PIN'den sonra 1 dk bekleme (çocuk deneme-yanılma yapamasın) */
+private var tvHata = 0
+private var tvKilitBitis = 0L
+
 /** PIN sor; doğruysa devam et */
 fun Activity.pinSor(baslik: String = "PIN gir", devam: () -> Unit) {
     val a = Depo.oku(this)
     val g = pinGirdisi()
     val d = AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
-        .setTitle(baslik).setView(LinearLayout(this).apply { setPadding(dp(24), dp(8), dp(24), 0); addView(g) })
+        .setTitle(baslik).setView(LinearLayout(this).apply { setPadding(dp(24), dp(8), dp(24), 0); addView(g, LinearLayout.LayoutParams(-1, -2)) })
         .setPositiveButton("Tamam", null).setNegativeButton("Vazgeç", null).create()
     d.setOnShowListener {
-        d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-            if (g.text.toString() == a.pin) { d.dismiss(); devam() }
-            else { g.text.clear(); g.error = "PIN yanlış"; Depo.log(this, "TV'de yanlış PIN denemesi") }
+        val tamam = d.getButton(AlertDialog.BUTTON_POSITIVE)
+        tamam.setOnClickListener {
+            val simdi = android.os.SystemClock.elapsedRealtime()
+            when {
+                tvKilitBitis > simdi -> { g.text.clear(); g.error = "Çok fazla yanlış deneme. ${(tvKilitBitis - simdi) / 1000 + 1} sn bekle." }
+                g.text.toString() == a.pin -> { tvHata = 0; d.dismiss(); devam() }
+                else -> {
+                    g.text.clear(); g.error = "PIN yanlış"; Depo.log(this, "TV'de yanlış PIN denemesi")
+                    if (++tvHata >= 5) { tvHata = 0; tvKilitBitis = simdi + 60_000; Depo.log(this, "TV'de PIN 1 dk kilitlendi") }
+                    g.requestFocus()
+                }
+            }
         }
+        g.bitince { tamam.requestFocus(); tamam.performClick() }
         g.requestFocus()
     }
     d.show()
+}
+
+/** Kumandayla kullanılabilen saat seçici (yukarı/aşağı: değer, sağ/sol: saat ↔ dakika) */
+fun Activity.saatSecici(baslik: String, mevcut: String, varsayilan: Pair<Int, Int>, sec: (String) -> Unit, kaldir: () -> Unit) {
+    val p = mevcut.split(":")
+    val (s0, d0) = if (p.size == 2) p[0].toInt() to p[1].toInt() else varsayilan
+    val saat = NumberPicker(this).apply { minValue = 0; maxValue = 23; value = s0; setFormatter { "%02d".format(it) }; wrapSelectorWheel = true
+        descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS }
+    val dkAdim = 5
+    val dakikalar = (0 until 60 step dkAdim).map { "%02d".format(it) }.toTypedArray()
+    val dakika = NumberPicker(this).apply {
+        minValue = 0; maxValue = dakikalar.size - 1; displayedValues = dakikalar; wrapSelectorWheel = true
+        value = ((d0 + dkAdim / 2) / dkAdim).coerceAtMost(dakikalar.size - 1)
+        descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
+    }
+    val satir = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; setPadding(dp(24), dp(12), dp(24), 0)
+        addView(saat); addView(TextView(context).apply { text = ":"; textSize = 28f; setTextColor(Color.WHITE); setPadding(dp(16), 0, dp(16), 0) }); addView(dakika)
+    }
+    AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+        .setTitle(baslik).setView(satir)
+        .setPositiveButton("Tamam") { _, _ -> sec("%02d:%02d".format(saat.value, dakika.value * dkAdim)) }
+        .setNeutralButton("Sınırı kaldır") { _, _ -> kaldir() }
+        .setNegativeButton("Vazgeç", null)
+        .create().apply { setOnShowListener { saat.requestFocus() } }.show()
 }

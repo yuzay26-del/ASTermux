@@ -20,7 +20,15 @@ class MainActivity : Activity() {
 
     private val h = Handler(Looper.getMainLooper())
     private lateinit var kok: LinearLayout
-    private val yenile = object : Runnable { override fun run() { ciz(); h.postDelayed(this, 10_000) } }
+    /** PIN belirlenene kadar ekran yeniden çizilmez: yoksa girdiler 10 sn'de bir sıfırlanır, odak ilk kutuya kaçar */
+    private var kurulumda = false
+    private val yenile = object : Runnable {
+        override fun run() {
+            if (kurulumda) return
+            ciz()
+            if (!kurulumda) h.postDelayed(this, 10_000)
+        }
+    }
 
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
@@ -28,8 +36,11 @@ class MainActivity : Activity() {
         setContentView(ScrollView(this).apply { setBackgroundColor(Renk.BG); isFillViewport = true; addView(kok) })
     }
 
-    override fun onResume() { super.onResume(); h.post(yenile) }
-    override fun onPause() { super.onPause(); h.removeCallbacks(yenile) }
+    override fun onResume() {
+        super.onResume(); Ekranlar.onde++
+        h.removeCallbacks(yenile); h.post(yenile)
+    }
+    override fun onPause() { super.onPause(); Ekranlar.onde--; h.removeCallbacks(yenile) }
 
     private fun erisilebilirlikAcik(): Boolean {
         val acik = Settings.Secure.getString(contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES).orEmpty()
@@ -57,12 +68,13 @@ class MainActivity : Activity() {
     }
 
     private fun ciz() {
-        val odakId = currentFocus?.id
-        kok.removeAllViews()
         val a = Depo.oku(this)
-
-        // İlk kurulum: PIN belirle
+        // İlk kurulum: PIN belirle (ekranı silmeden önce: kurulum ekranı korunur)
         if (a.pin.isEmpty()) return ilkKurulum()
+
+        val odakId = currentFocus?.id
+        val kaydirma = (kok.parent as? ScrollView)?.scrollY ?: 0
+        kok.removeAllViews()
 
         val servis = BekciServisi.calisan
         val erisim = erisilebilirlikAcik()
@@ -108,6 +120,7 @@ class MainActivity : Activity() {
         }), ust = 8)
 
         (odakId?.let { kok.findViewById<android.view.View>(it) } ?: kok.findViewById<android.view.View>(R.id.btn_ayarlar))?.requestFocus()
+        (kok.parent as? ScrollView)?.post { (kok.parent as? ScrollView)?.scrollTo(0, kaydirma) }
     }
 
     private fun izinYardim(baslik: String, metin: String, git: () -> Unit) {
@@ -121,23 +134,33 @@ class MainActivity : Activity() {
         kok.ekle(yazi("📺  TV Bekçi'ye hoş geldin", 30f, kalin = true).apply { gravity = Gravity.CENTER })
         kok.ekle(yazi("Önce ayarları korumak için bir PIN belirle (en az 4 rakam).\nBu PIN'i çocuklara söyleme; telefon panelinde de bunu kullanacaksın.",
             17f, Renk.SOLUK).apply { gravity = Gravity.CENTER }, ust = 12)
-        val p1 = pinGirdisi("Yeni PIN"); val p2 = pinGirdisi("PIN tekrar")
+        // Ekran zaten kuruluysa (ör. ayarlardan dönüş) yeniden kurma: yazılan PIN kaybolmasın
+        if (kurulumda && kok.childCount > 0) return
+        kurulumda = true
+        kok.removeAllViews()
+        val p1 = pinGirdisi("Yeni PIN").apply { id = R.id.pin_yeni }
+        val p2 = pinGirdisi("PIN tekrar").apply { id = R.id.pin_tekrar }
         val kutu = dikey().apply { ekle(p1); ekle(p2, ust = 12) }
         kok.ekle(kutu, ust = 24, genislik = dp(360))
-        kok.ekle(dugme("PIN'i kaydet", Renk.ANA) {
+        val kaydet = dugme("PIN'i kaydet", Renk.ANA) {
             val a = p1.text.toString(); val b = p2.text.toString()
             when {
-                a.length < 4 -> p1.error = "En az 4 rakam"
-                a != b -> { p2.error = "PIN'ler aynı değil"; p2.text.clear() }
+                a.length < 4 -> { p1.error = "En az 4 rakam"; p1.requestFocus() }
+                a != b -> { p2.text.clear(); p2.error = "PIN'ler aynı değil"; p2.requestFocus() }
                 else -> {
                     val ayar = Depo.oku(this); ayar.pin = a; Depo.yaz(this, ayar)
                     Depo.log(this, "PIN belirlendi")
-                    kok.gravity = Gravity.NO_GRAVITY; ciz()
+                    kurulumda = false
+                    kok.gravity = Gravity.NO_GRAVITY
+                    h.removeCallbacks(yenile); h.post(yenile)
                     Toast.makeText(this, "PIN kaydedildi. Şimdi Ayarlar'dan saatleri gir.", Toast.LENGTH_LONG).show()
                 }
             }
-        }, ust = 16, genislik = dp(360))
+        }.apply { id = R.id.btn_pin_kaydet }
+        kok.ekle(kaydet, ust = 16, genislik = dp(360))
+        // Klavyede "İleri" -> ikinci kutu, "Bitti" -> kaydet (odak düğmeye taşınır, imleç yukarı kaçmaz)
+        p1.sonraki(p2)
+        p2.bitince { kaydet.requestFocus(); kaydet.performClick() }
         p1.requestFocus()
-        h.removeCallbacks(yenile)
     }
 }

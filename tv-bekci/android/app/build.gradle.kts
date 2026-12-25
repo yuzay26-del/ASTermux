@@ -10,8 +10,8 @@ android {
         applicationId = "com.yuzay.tvbekci"
         minSdk = 28
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.0.1"
     }
     val imzaDosyasi = rootProject.file("imza/tvbekci.jks")
     signingConfigs {
