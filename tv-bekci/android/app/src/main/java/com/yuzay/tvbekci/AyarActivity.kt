@@ -37,7 +37,7 @@ class AyarActivity : Activity() {
             ekle(dugme("⏻  TV'yi şimdi kapat", Renk.KOTU) {
                 val s = BekciServisi.calisan
                 if (s == null) Toast.makeText(context, "Bekçi kapalı — erişilebilirlik iznini aç", Toast.LENGTH_LONG).show()
-                else s.kapat("TV'den elle kapatma")
+                else s.kapatSebep("TV'den elle kapatma")
             }, agirlik = 1f)
             ekle(dugme("＋30 dk izin", Renk.ANA) {
                 val simdi = LocalDateTime.now()
@@ -116,6 +116,10 @@ class AyarActivity : Activity() {
             override fun onTextChanged(s: CharSequence?, st: Int, b: Int, c: Int) {}
         })
 
+        // VPN
+        kok.ekle(yazi("VPN VE UZAK ERİŞİM", 13f, Renk.SOLUK, true), ust = 24)
+        kok.ekle(kart(dugme("VPN, uzak panel ve parola") { vpnPenceresi() }), ust = 8)
+
         // Güvenlik
         kok.ekle(yazi("GÜVENLİK", 13f, Renk.SOLUK, true), ust = 24)
         kok.ekle(kart(dugme("PIN'i değiştir") { pinDegistir() }), ust = 8)
@@ -162,6 +166,21 @@ class AyarActivity : Activity() {
         for (i in hedef) { a.gunler[i].ac = a.gunler[kaynak].ac; a.gunler[i].kapat = a.gunler[kaynak].kapat }
         degisti = true; saatleriGoster()
         Toast.makeText(this, "${Kurallar.GUNLER[kaynak]} kopyalandı — Kaydet'e basmayı unutma", Toast.LENGTH_SHORT).show()
+    }
+
+    /** Ayarlar PIN'le açıldığı için panel parolası burada gösterilebilir. Anahtarlar hemen uygulanır. */
+    private fun vpnPenceresi() {
+        val v = Vpn.calisan ?: run { Toast.makeText(this, "Bekçi kapalı — erişilebilirlik iznini aç", Toast.LENGTH_LONG).show(); return }
+        val bilgi = "Ev ağından panel: ${PanelSunucu.adres()}\n" +
+            "Dışarıdan panel: ${if (!v.d.b("panel_public")) "kapalı" else if (v.panelAdres.isEmpty()) "bağlanıyor…" else "https://" + v.panelAdres}\n" +
+            "Dışarıdan giriş parolası: ${v.d.s("panel_password")}\n\nVPN: ${if (v.d.b("acik")) "açık" else "kapalı"}" +
+            (if (v.programlarVar) "" else "\nVPN bu cihazda çalışmaz (32 bit ARM gerekir).")
+        AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert).setTitle("VPN ve uzak erişim").setMessage(bilgi)
+            .setPositiveButton(if (v.d.b("acik")) "VPN'i kapat" else "VPN'i aç") { _, _ ->
+                if (v.d.b("acik")) v.arka { v.kapat() } else if (v.programlarVar) v.arka { v.ac() }
+            }
+            .setNeutralButton(if (v.d.b("panel_public")) "Dış erişimi kapat" else "Dış erişimi aç") { _, _ -> val yeni = !v.d.b("panel_public"); v.arka { v.panelInternet(yeni) } }
+            .setNegativeButton("Geri", null).show()
     }
 
     private fun pinDegistir() {

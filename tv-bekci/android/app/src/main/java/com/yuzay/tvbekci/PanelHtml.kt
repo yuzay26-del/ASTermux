@@ -45,11 +45,11 @@ label.blok{display:block;margin:10px 0 4px;font-size:.9rem}
     fun mesajSayfasi(baslik: String, metin: String) =
         iskelet("""<div class="giris"><div style="font-size:3rem">📺</div><h1 style="justify-content:center">$baslik</h1><p class="soluk">$metin</p></div>""")
 
-    fun giris(hata: String = ""): String {
+    fun giris(hata: String = "", uzak: Boolean = false): String {
         val h = if (hata.isNotEmpty()) """<div class="mesaj hata">${esc(hata)}</div>""" else ""
         return iskelet("""<div class="giris"><div style="font-size:3rem">📺</div><h1 style="justify-content:center">TV Bekçi</h1>
-$h<form method="post" action="/giris"><input type="password" name="pin" inputmode="numeric" autocomplete="current-password" placeholder="PIN" autofocus required><button class="ana" style="width:100%">Giriş</button></form>
-<p class="soluk">PIN'i TV'deki TV Bekçi uygulamasından değiştirebilirsin.</p></div>""")
+$h<form method="post" action="/giris"><input type="password" name="pin" ${if (uzak) "style='letter-spacing:normal;font-size:1.1rem' placeholder='Panel parolası'" else "inputmode='numeric' placeholder='PIN'"} autocomplete="current-password" autofocus required><button class="ana" style="width:100%">Giriş</button></form>
+<p class="soluk">${if (uzak) "Parola TV'de: TV Bekçi → Ayarlar → VPN ve uzak erişim." else "PIN'i TV'deki TV Bekçi uygulamasından değiştirebilirsin."}</p></div>""")
     }
 
     fun ana(a: Ayar, tvAcik: Boolean, kayitlar: List<String>, mesaj: String = "", tur: String = "ok"): String {
@@ -71,7 +71,7 @@ $h<form method="post" action="/giris"><input type="password" name="pin" inputmod
         }
         val log = kayitlar.joinToString("\n") { esc(it) }.ifEmpty { "Henüz kayıt yok." }
         return iskelet("""
-<h1><span>📺 TV Bekçi</span><a class="btn ince" href="/cikis">Çıkış</a></h1>$m
+<h1><span>📺 TV Bekçi</span><span style="display:flex;gap:8px"><a class="btn ince" href="/vpn">VPN</a><a class="btn ince" href="/cikis">Çıkış</a></span></h1>$m
 <form method="post" action="/hizli"><div class="kart">
  <div class="durum"><div class="nokta" style="background:$renk"></div>
   <div><div class="buyuk">$tvMetin</div><div class="soluk">$kural · ${esc(Kurallar.sonrakiDegisim(a, simdi))}</div></div></div>
@@ -125,4 +125,4 @@ window.addEventListener('beforeunload',e=>{if(degisti){e.preventDefault();e.retu
     }
 }
 
-object BuildConfigSurum { const val AD = "1.0.1" }
+object BuildConfigSurum { const val AD = "1.1.0" }

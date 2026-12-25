@@ -12,6 +12,12 @@ ayarlar TV'de kumandayla (PIN'li) veya telefondan `http://<tv-ip>:8090`.
 - v1.0.0 2026-12-11'de stick'e kuruldu. `tv-bekci/kur.sh` yalnızca Termux içindir: `CIHAZ=<stick-ip>:5555 bash tv-bekci/kur.sh`
 - `tv-bekci/termux-surumu/` eski, uygulamasız sürüm; `kur.sh` onu stick'te kapatır.
 
+## VPN (dal `tek-apk`, 1.1.0; TV'de denenmedi)
+- Eski Python `tvvpn` buraya taşındı: `Vpn`, `Surec`, `Telegram`, `VpnApi`, `assets/vpn.html`. Bekçi VPN'den bağımsız kalmalı.
+- sing-box ve cloudflared `jniLibs` içinde `lib*.so` adıyla program olarak çalışır; git'e girmez, `android/ikililer.sh` alır.
+- `GODEBUG=netdns=cgo` şart: Go, Android'de resolv.conf bulamaz.
+- 8090 ev ağı (PIN), 127.0.0.1:8098 yalnızca tünel (panel parolası). Tüneli asla 8090'a bağlama.
+
 ## Derleme
 - JDK 17+, Android SDK 34: `cd tv-bekci/android && gradle assembleRelease`
 - İmza anahtarı `tv-bekci/android/imza/tvbekci.jks` git'e girmez. **1.0.0'ı imzalayan anahtar değil**: 1.0.1, stick'teki

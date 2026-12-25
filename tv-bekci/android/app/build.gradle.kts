@@ -10,8 +10,9 @@ android {
         applicationId = "com.yuzay.tvbekci"
         minSdk = 28
         targetSdk = 34
-        versionCode = 2
-        versionName = "1.0.1"
+        versionCode = 3
+        versionName = "1.1.0"
+        ndk { abiFilters += "armeabi-v7a" }   // TV stick 32 bit ARM
     }
     val imzaDosyasi = rootProject.file("imza/tvbekci.jks")
     signingConfigs {
@@ -33,9 +34,12 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+    // sing-box ve cloudflared program olarak çalıştırılır: diske açılmalı ve olduğu gibi kalmalı
+    packaging { jniLibs { useLegacyPackaging = true; keepDebugSymbols += "**/*.so" } }
     kotlinOptions { jvmTarget = "17" }
 }
 
 dependencies {
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20160810")
 }

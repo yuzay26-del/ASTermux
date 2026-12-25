@@ -25,7 +25,7 @@ class MedyaDinleyici : NotificationListenerService()
  * Arka plan bekçisi. Erişilebilirlik servisi olduğu için Android onu açık tutar
  * ve açılışta kendiliğinden başlatır (Termux / ADB gerekmez).
  */
-class BekciServisi : AccessibilityService() {
+class BekciServisi : AccessibilityService(), Bekci {
 
     companion object {
         @Volatile var calisan: BekciServisi? = null
@@ -68,8 +68,15 @@ class BekciServisi : AccessibilityService() {
         registerReceiver(ekranAlici, IntentFilter().apply {
             addAction(Intent.ACTION_SCREEN_ON); addAction(Intent.ACTION_SCREEN_OFF)
         })
-        panel = PanelSunucu(this).also { it.baslat() }
-        h.post(tur)
+        h.post(tur)   // önce koruma; panel ve VPN'deki bir sorun bunu engellemesin
+        runCatching { panel = PanelSunucu(this).also { it.baslat() } }.onFailure { Depo.log(this, "Panel hatası: ${it.message}") }
+        Thread({
+            runCatching {
+                eskiSurecleriKapat()
+                val v = Vpn(filesDir, applicationInfo.nativeLibraryDir, this, PanelSunucu::ipAdresi, BuildConfigSurum.AD)
+                synchronized(this) { if (calisan === this) { Vpn.calisan = v; v.baslat() } }
+            }.onFailure { Depo.log(this, "VPN başlatılamadı: ${it.message}") }
+        }, "vpn-baslat").apply { isDaemon = true }.start()
     }
 
     override fun onAccessibilityEvent(e: AccessibilityEvent?) {}
@@ -80,10 +87,38 @@ class BekciServisi : AccessibilityService() {
 
     private fun kapanis() {
         if (calisan !== this) return
-        calisan = null
+        val v = synchronized(this) { calisan = null; Vpn.calisan.also { Vpn.calisan = null } }
+        if (v != null) Thread { runCatching { v.durdur() } }.start()
         h.removeCallbacksAndMessages(null)
         runCatching { unregisterReceiver(ekranAlici) }
         panel?.durdur(); panel = null
+    }
+
+    /** Önceki çalışmadan kalmış VPN programlarını kapat (yalnızca bu uygulamanınkiler görünür) */
+    private fun eskiSurecleriKapat() {
+        java.io.File("/proc").listFiles { f -> f.name.all(Char::isDigit) }?.forEach { f ->
+            val c = runCatching { java.io.File(f, "cmdline").readText().substringBefore('\u0000') }.getOrDefault("")
+            if (c.endsWith("/libsingbox.so") || c.endsWith("/libcloudflared.so")) android.os.Process.killProcess(f.name.toInt())
+        }
+    }
+
+    // ---- panel ve Telegram komutları
+    override fun durum(): String {
+        val a = Depo.oku(this); val t = LocalDateTime.now()
+        return "TV: ${if (ekranAcik()) "açık" else "kapalı / uykuda"}\nKural: ${if (Kurallar.engelliMi(a, t)) "şu an kapalı olmalı" else "şu an serbest"}\n" +
+            "${Kurallar.sonrakiDegisim(a, t)}\nİçerik filtresi: ${if (a.filtreAktif) "açık" else "kapalı"}\n\nSon olaylar:\n" + Depo.sonKayitlar(this, 5).joinToString("\n")
+    }
+    override fun kapat(kaynak: String) = kapatSebep("$kaynak elle kapatma")
+    override fun ekSure(dk: Int, kaynak: String): String {
+        val a = Depo.oku(this); val t = LocalDateTime.now()
+        a.ekSureBitis = (Kurallar.ekSure(a, t) ?: t).plusMinutes(dk.toLong()).withSecond(0).withNano(0).toString()
+        Depo.yaz(this, a)
+        val saat = a.ekSureBitis.substring(11, 16)
+        Depo.log(this, "$kaynak ek süre: $saat saatine kadar"); return "Ek süre verildi: $saat saatine kadar"
+    }
+    override fun ekSureIptal(kaynak: String): String {
+        val a = Depo.oku(this); a.ekSureBitis = ""; Depo.yaz(this, a)
+        Depo.log(this, "$kaynak ek süre iptal edildi"); return "Ek süre iptal edildi."
     }
 
     fun ekranAcik() = getSystemService(PowerManager::class.java).isInteractive
@@ -99,11 +134,11 @@ class BekciServisi : AccessibilityService() {
         // bu ekranda izlenebilecek içerik yok, kaçış yolu olmaz.
         if (Kurallar.engelliMi(a, LocalDateTime.now())) {
             if (Ekranlar.onde > 0) return
-            kapat("Saat sınırı dışında"); return
+            kapatSebep("Saat sınırı dışında"); return
         }
         if (a.filtreAktif && simdiMs - sonFiltre >= a.aralik * 1000L - 1000) {
             sonFiltre = simdiMs
-            yasakliOynayan(a)?.let { kapat("Yasaklı içerik: $it") }
+            yasakliOynayan(a)?.let { kapatSebep("Yasaklı içerik: $it") }
         }
     }
 
@@ -134,8 +169,8 @@ class BekciServisi : AccessibilityService() {
     fun medyaIzniVar(): Boolean = oynayanlar() != null
 
     /** Medyayı durdur, ana ekrana dön, TV'yi uyut */
-    fun kapat(sebep: String) {
-        if (Looper.myLooper() != Looper.getMainLooper()) { h.post { kapat(sebep) }; return }
+    fun kapatSebep(sebep: String) {
+        if (Looper.myLooper() != Looper.getMainLooper()) { h.post { kapatSebep(sebep) }; return }
         val simdi = SystemClock.elapsedRealtime()
         val tekrar = simdi - sonKapatma < 5 * 60_000L && sebep == sonSebep
         sonKapatma = simdi; sonSebep = sebep

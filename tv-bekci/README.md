@@ -80,6 +80,16 @@ Bir izin kapalıysa ana ekranda kırmızı veya sarı bir düğme çıkar. Düğ
 - İçerik filtresi Android'in medya oturumlarından oynayan videonun **başlığını** okur. Ekran görüntüsü almaz, bildirimlerini okumaz. Kontrol sıklığı ayarlardan seçilir (30 sn – 10 dk).
 - Kapatma sırasında önce video durdurulur, ana ekrana dönülür, sonra TV uyutulur. TV'nin kendisinin de kapanması için TV ayarlarında **HDMI-CEC** açık olmalıdır (Samsung: Anynet+, LG: SimpLink, Sony: Bravia Sync, Philips: EasyLink).
 
+## VPN ve uzak erişim (1.1.0)
+Eski `tvvpn` projesi uygulamanın içindedir; Termux gerekmez. İkisi de **kapalı** başlar, TV'de **Ayarlar → VPN ve uzak erişim**'den açılır.
+
+- **VPN:** sing-box (VLESS + WebSocket), Cloudflare tüneliyle dışarı açılır. Kullanıcılar ve QR kodları panelde **VPN** düğmesinin altındadır.
+- **Uzak panel:** Cloudflare adresinden açılır. İnternette PIN geçmez, TV'de gösterilen panel parolası sorulur. 5 yanlış denemede o adres 10 dakika engellenir.
+- **Telegram:** `/menu` ile TV'yi kapatma, ek süre ve VPN komutları. Yalnızca panelde eklenen Telegram kimlikleri kullanabilir.
+- **Eski ayarlar:** Termux'ta `tvvpn stop`, sonra panel → VPN → Ayarlar → **Eski tvvpn'den ayar al**.
+
+Derlemeden önce `android/ikililer.sh` ile sing-box ve cloudflared alınır; olmadan da derlenir ama VPN çalışmaz. APK yalnızca 32 bit ARM (`armeabi-v7a`) cihazlara kurulur. APK dağıtılırsa sing-box'ın GPLv3 lisans koşulları geçerlidir.
+
 ## Sorun giderme
 | Sorun | Çözüm |
 |---|---|

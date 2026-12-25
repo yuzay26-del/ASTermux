@@ -3,3 +3,4 @@ build/
 local.properties
 imza/
 *.jks
+app/src/main/jniLibs/
