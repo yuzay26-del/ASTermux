@@ -12,6 +12,30 @@ class KurallarTest {
         gunler[5].ac = "09:00"; gunler[5].kapat = "22:30"   // Cumartesi
     }
 
+    @Test fun sonrakiDegisimDakikaDakikaAramaylaAyni() {
+        val r = java.util.Random(7)
+        repeat(60) {
+            val a = Ayar(); a.gunler.forEach { g ->
+                val x = r.nextInt(1380); fun s(m: Int) = "%02d:%02d".format(m / 60, m % 60)
+                if (r.nextInt(3) > 0) g.ac = s(x); if (r.nextInt(3) > 0) g.kapat = s(x + 1 + r.nextInt(1439 - x))
+            }
+            val t = LocalDateTime.of(2026, 12, 7, 0, 0).plusMinutes(r.nextInt(10080).toLong()); val su = Kurallar.engelliMi(a, t)
+            val b = (1L..10080L).map { t.plusMinutes(it) }.firstOrNull { Kurallar.engelliMi(a, it) != su }
+            val m = Kurallar.sonrakiDegisim(a, t)
+            if (b == null) assertTrue(m, m.startsWith("Bütün hafta")) else assertTrue("$m / $b", m.endsWith(Kurallar.hhmm(b)))
+        }
+    }
+
+    @Test fun pinDenemeleri() {
+        var t = 0L; val d = PinDenetim { t }
+        repeat(20) { assertTrue(d.dene("", "1234")!!.startsWith("Önce PIN")) }   // boş onay yanlış sayılmaz
+        repeat(4) { assertTrue(d.dene("9999", "1234")!!.startsWith("PIN yanlış")) }
+        assertTrue(d.dene("9999", "1234")!!.contains("60 sn"))
+        assertNotNull("kilitliyken doğru PIN de beklemeli", d.dene("1234", "1234"))
+        t = 60_001; assertNull(d.dene("1234", "1234"))
+        assertNull(Kurallar.pinHatasi("12345678")); listOf("123", "123456789", "12a4", "١٢٣٤").forEach { assertNotNull(it, Kurallar.pinHatasi(it)) }
+    }
+
     @Test fun saatSiniri() {
         val a = ayar()
         assertFalse(Kurallar.engelliMi(a, t(11, 20, 59)))

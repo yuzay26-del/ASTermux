@@ -27,9 +27,14 @@ object Kurallar {
     val ARALIKLAR = listOf(30 to "30 saniye", 60 to "1 dakika", 120 to "2 dakika", 300 to "5 dakika", 600 to "10 dakika")
     private val SAAT = Regex("^([01]\\d|2[0-3]):[0-5]\\d$")
 
+    const val PIN_EN_AZ = 4
+    const val PIN_EN_COK = 8
+    fun pinHatasi(p: String): String? =
+        if (p.length in PIN_EN_AZ..PIN_EN_COK && p.all { it in '0'..'9' }) null else "PIN $PIN_EN_AZ–$PIN_EN_COK rakam olmalı"
+
     fun saatGecerli(s: String) = s.isEmpty() || SAAT.matches(s)
 
-    fun hhmm(t: LocalDateTime) = String.format(Locale.ROOT, "%02d:%02d", t.hour, t.minute)
+    fun hhmm(t: LocalDateTime) = t.hour.toString().padStart(2, '0') + ":" + t.minute.toString().padStart(2, '0')
 
     fun ekSure(a: Ayar, simdi: LocalDateTime): LocalDateTime? =
         runCatching { LocalDateTime.parse(a.ekSureBitis) }.getOrNull()?.takeIf { it.isAfter(simdi) }
@@ -53,9 +58,12 @@ object Kurallar {
         if (!a.saatAktif) return "Saat sınırı kapalı"
         ekSure(a, simdi)?.let { return "Ek süre: ${hhmm(it)} saatine kadar" }
         val su = engelliMi(a, simdi)
-        val bas = simdi.withSecond(0).withNano(0)
-        for (dk in 1L..7L * 24 * 60) {
-            val t = bas.plusMinutes(dk)
+        // Durum yalnızca gece yarısı, açılış ve kapanış saatlerinde değişebilir; dakika dakika aramak TV'yi donduruyordu
+        val adaylar = (0L..7L).flatMap { g ->
+            val gun = simdi.toLocalDate().plusDays(g); val s = a.gunler[gun.dayOfWeek.value - 1]
+            listOf("00:00", s.ac, s.kapat).filter { it.isNotEmpty() && saatGecerli(it) }.map { gun.atTime(java.time.LocalTime.parse(it)) }
+        }.filter { it.isAfter(simdi) && !it.isAfter(simdi.plusDays(7)) }.sorted()
+        for (t in adaylar) {
             if (engelliMi(a, t) != su) {
                 val gun = when (t.toLocalDate()) {
                     simdi.toLocalDate() -> "bugün"

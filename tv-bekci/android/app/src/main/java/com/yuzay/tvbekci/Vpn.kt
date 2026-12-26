@@ -263,6 +263,11 @@ export default {
     // ---------------------------------------------------------------- ortak komutlar (panel + Telegram)
     class Tanim(val ad: String, val aciklama: String, val deger: String = "")
     val komutlar = listOf(
+        Tanim("mod","Evde, otomatik veya dışarıda","evde/otomatik/disarida"),
+        Tanim("duraklat","Başlık denetimine ara ver, 0 ile devam et","dakika"),
+        Tanim("basliklar","Başlıklar ve bölüm sınırları"),
+        Tanim("izlenenler","Son yedi günün bölüm sayaçları"),
+        Tanim("uyku","Uyku ekranını başlat veya bu geceyi atla","simdi/atla"),
         Tanim("tv", "TV Bekçi durumu"), Tanim("tvkapat", "TV'yi şimdi kapat"), Tanim("izin", "TV'ye ek süre ver (varsayılan 30)", "dakika"),
         Tanim("izinbitir", "Ek süreyi iptal et"),
         Tanim("durum", "VPN durumu"), Tanim("url", "Güncel VPN adresi"), Tanim("panelurl", "Panel adresleri"),
@@ -287,6 +292,24 @@ export default {
         kayit("Komut: $ad")
         return try {
             when (ad) {
+                "mod","duraklat","basliklar","izlenenler","uyku" -> {
+                    val panel=(bekci as? BekciServisi)?.ugur ?: return "Denetim servisi kapalı"
+                    try {
+                        when(ad){
+                            "basliklar" -> JSONArray(panel.api("GET",ad,JSONObject())).items().joinToString("\n"){
+                                it.getString("metin")+" · "+if(it.getBoolean("aktif"))it.getInt("limit").toString() else "kapalı"
+                            }.ifEmpty{"Kural yok"}
+                            "izlenenler" -> JSONObject(panel.api("GET",ad,JSONObject())).getJSONArray("liste").items().take(20).joinToString("\n"){
+                                it.getString("baslik")+" · "+it.getInt("sayi")
+                            }.ifEmpty{"Kayıt yok"}
+                            else -> {
+                                val path=if(ad=="uyku")"uyku/"+v else ad
+                                panel.api("POST",path,JSONObject().put("mod",v).put("dk",v.toIntOrNull()?:-1))
+                                "Uygulandı: $ad $v"
+                            }
+                        }
+                    }catch(_:Exception){"Değeri veya telefon IP ayarını kontrol edin."}
+                }
                 "tv" -> bekci.durum()
                 "tvkapat" -> { bekci.kapat(kaynak); "TV kapatılıyor." }
                 "izin" -> {

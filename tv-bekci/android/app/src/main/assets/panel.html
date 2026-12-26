@@ -1,0 +1,493 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f1115">
+<title>TV Bekçi</title>
+<style>
+:root{color-scheme:dark;--bg:#0f1115;--kart:#191c23;--ic:#13161c;--cizgi:#2a2f3a;--yazi:#e8eaf0;--soluk:#9aa2b4;--ana:#3f6fe0;--iyi:#2fbf71;--kotu:#d63d3d;--uyari:#f0a830}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--yazi)}
+.kap{max-width:1040px;margin:auto;padding:14px 14px calc(40px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+h1{font-size:1.25rem;margin:0}
+h2{font-size:.95rem;margin:22px 4px 8px;color:var(--soluk);font-weight:600}
+h3{font-size:.95rem;margin:18px 0 6px}
+p{margin:8px 0}.soluk{color:var(--soluk);font-size:.88rem}.uyar{color:var(--uyari);font-size:.88rem}
+.kutu{background:var(--kart);border:1px solid var(--cizgi);border-radius:16px}
+/* Durum */
+#ozet{padding:16px}
+.durum{display:flex;gap:12px;align-items:center}
+.nokta{width:14px;height:14px;border-radius:50%;flex:none;background:var(--soluk)}
+.nokta.iyi{background:var(--iyi)}.nokta.kotu{background:var(--kotu)}
+.buyuk{font-size:1.2rem;font-weight:650}
+.hizli{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+@media(min-width:700px){.hizli{grid-template-columns:repeat(4,1fr)}}
+/* Düğme ve alanlar */
+button{font:inherit;font-weight:600;font-size:.95rem;border:0;border-radius:11px;min-height:44px;padding:9px 14px;color:var(--yazi);background:var(--cizgi);cursor:pointer}
+button.ana{background:var(--ana);color:#fff}button.kotu{background:var(--kotu);color:#fff}button.kirmizi{color:#ff8f8f}
+button:disabled{opacity:.5}
+:focus-visible{outline:2px solid #8fb0ff;outline-offset:2px}
+input,select,textarea{font:inherit;width:100%;min-height:44px;background:var(--bg);color:var(--yazi);border:1px solid var(--cizgi);border-radius:10px;padding:9px 11px}
+textarea{min-height:120px;resize:vertical}
+label.blok{display:block;margin:12px 0 4px;font-size:.88rem;color:var(--soluk)}
+.sira{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.sira>input,.sira>select{flex:1;width:auto;min-width:130px}
+/* Menü */
+#menu{display:grid;gap:0 18px;align-items:start}
+@media(min-width:860px){#menu{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+#menu>div{min-width:0}
+.liste{overflow:hidden}
+details+details{border-top:1px solid var(--cizgi)}
+summary{display:flex;align-items:center;gap:12px;min-height:56px;padding:9px 14px;cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary:focus-visible{outline-offset:-3px;border-radius:16px}
+summary svg{width:22px;height:22px;flex:none;fill:none;stroke:var(--renk);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+summary .ad{flex:1;min-width:0;font-weight:550}
+summary .oz{color:var(--soluk);font-size:.88rem;text-align:right;max-width:52%;overflow-wrap:anywhere}
+summary .ok{width:8px;height:8px;flex:none;border:solid var(--soluk);border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px);transition:transform .15s}
+details[open]>summary .ok{transform:rotate(-135deg) translate(-2px,-2px)}
+details[open]{background:var(--ic)}
+.ic{padding:2px 14px 16px}
+/* Satır ve anahtar */
+.satir{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--cizgi)}
+.satir:first-child{border-top:0}.satir>.ad{flex:1;min-width:0;overflow-wrap:anywhere}
+.satir.sar{flex-wrap:wrap}.satir.sar>.ad{flex-basis:60%}.satir select{width:auto}
+.sw{width:50px;height:30px;min-height:0;padding:0;border-radius:30px;background:#444b5a;position:relative;flex:none}
+.sw:after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .15s}
+.sw[aria-checked=true]{background:var(--iyi)}.sw[aria-checked=true]:after{transform:translateX(20px)}
+.secim{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.secim button{padding:9px 4px}.secim button[aria-pressed=true]{background:var(--ana);color:#fff}
+.gun{display:grid;grid-template-columns:36px minmax(0,1fr) minmax(0,1fr) 44px;gap:6px;align-items:center;padding:4px 0}
+.gun.bugun b{color:#8fb0ff}.gun input{padding:8px 6px}.gun button{background:none;color:var(--soluk);padding:0}
+@media(max-width:350px){input[type=time]::-webkit-calendar-picker-indicator{display:none}}
+.saat{display:grid;grid-template-columns:1fr 1fr;gap:12px}.saat div{display:flex;gap:4px;align-items:center}.saat select{padding:9px 4px}
+.mono,pre{font-family:ui-monospace,Consolas,monospace;font-size:.8rem;overflow-wrap:anywhere}
+pre{white-space:pre-wrap;background:var(--bg);border-radius:10px;padding:10px 12px;margin:12px 0 0;max-height:380px;overflow:auto;color:#c8cdd9}
+pre:empty{display:none}
+.adres{font-weight:600;overflow-wrap:anywhere}
+.qr{background:#fff;padding:10px;border-radius:10px;display:inline-block;margin-top:10px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:6px 0}dt{color:var(--soluk)}dd{margin:0;text-align:right;overflow-wrap:anywhere}
+ol{padding-left:20px;margin:8px 0}
+#toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#f1f3f8;color:#14161c;padding:11px 16px;border-radius:11px;font-weight:550;max-width:92vw;width:max-content;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
+#toast.g{opacity:1}#toast.h{background:#ffd9d9;color:#5a1010}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="kap">
+<header><h1>TV Bekçi</h1><button data-is="cikis">Çıkış</button></header>
+
+<section id="ozet" class="kutu" aria-label="Şu anki durum">
+  <div class="durum"><span class="nokta" id="tvNokta"></span><div><div class="buyuk" id="tvDurum">Bağlanıyor…</div><div class="soluk" id="tvKural"></div></div></div>
+  <div class="hizli">
+    <button class="kotu" data-is="kapat">TV'yi kapat</button>
+    <button class="ana" data-is="ek30">+30 dk izin</button>
+    <button data-is="uykuSimdi" id="hUyku">Uykuyu başlat</button>
+    <button data-is="ara30" id="hAra">Filtreye 30 dk ara</button>
+    <button data-is="ekIptal" id="hIptal" style="grid-column:1/-1" hidden>Ek süreyi iptal et</button>
+  </div>
+</section>
+
+<main id="menu">
+<div>
+  <h2>Ekran süresi</h2>
+  <div class="kutu liste" style="--renk:#7fa4ff">
+    <details id="saatler" data-ad="Haftalık saatler" data-ik="takvim"><div class="ic">
+      <div class="satir"><span class="ad">Saat sınırı<br><span class="soluk">Bu saatler dışında TV kapanır</span></span><button class="sw" role="switch" aria-label="Saat sınırı" id="saatAktif" data-is="tvAnahtar" data-alan="saat_aktif"></button></div>
+      <div class="gun soluk"><span></span><span>Açılır</span><span>Kapanır</span><span></span></div>
+      <div id="gunler"></div>
+      <div class="sira"><button data-is="kopya" data-k="0" data-h="1,2,3,4">Pzt'yi hafta içine</button><button data-is="kopya" data-k="5" data-h="6">Cmt'yi Pazar'a</button><button data-is="kopya" data-k="0" data-h="1,2,3,4,5,6">Pzt'yi hepsine</button></div>
+      <p class="soluk">Boş bırakılan günde sınır yok. Gece yarısından sonra ertesi günün açılış saati geçerli olur.</p>
+      <button class="ana" data-is="saatKaydet" id="saatKaydet">Saatleri kaydet</button>
+    </div></details>
+    <details id="uyku" data-ad="Uyku saati" data-ik="ay"><div class="ic">
+      <p class="soluk" id="uykuEk"></p>
+      <div class="satir"><span class="ad">Her gün otomatik</span><button class="sw" role="switch" aria-label="Uyku saati her gün otomatik" id="uAktif" data-is="uykuAnahtar" data-alan="aktif"></button></div>
+      <div class="saat"><span><label class="blok">Başlangıç</label><div><select id="uBasS" aria-label="Başlangıç saati"></select>:<select id="uBasD" aria-label="Başlangıç dakikası"></select></div></span>
+        <span><label class="blok">Bitiş</label><div><select id="uBitS" aria-label="Bitiş saati"></select>:<select id="uBitD" aria-label="Bitiş dakikası"></select></div></span></div>
+      <p class="uyar" id="uykuUyari"></p>
+      <label class="blok" for="uBaslik">Ekrandaki başlık</label><input id="uBaslik" maxlength="80">
+      <label class="blok" for="uMesaj">Ekrandaki mesaj</label><input id="uMesaj" maxlength="80">
+      <label class="blok" for="uKapat">TV'yi kapat</label><select id="uKapat"><option value="0">Hayır, uyku ekranı açık kalsın</option><option value="15">15 dk sonra</option><option value="30">30 dk sonra</option><option value="60">1 saat sonra</option><option value="120">2 saat sonra</option></select>
+      <div class="satir" style="border:0"><span class="ad">Israr et<br><span class="soluk">Kumandayla çıkılırsa ekran geri açılır</span></span><button class="sw" role="switch" aria-label="Uyku ekranında ısrar et" id="uIsrar" data-is="uykuAnahtar" data-alan="israr"></button></div>
+      <div class="sira"><button class="ana" data-is="uykuKaydet">Uyku saatini kaydet</button><button data-is="uykuAtla">Bu geceyi atla</button></div>
+    </div></details>
+  </div>
+
+  <h2>İçerik</h2>
+  <div class="kutu liste" style="--renk:#ff9d7a">
+    <details id="filtre" data-ad="İçerik filtresi" data-ik="kalkan"><div class="ic">
+      <div class="satir"><span class="ad">Filtre<br><span class="soluk">Kapalıyken aşağıdaki iki liste de uygulanmaz</span></span><button class="sw" role="switch" aria-label="İçerik filtresi" id="filtreAktif" data-is="tvAnahtar" data-alan="filtre_aktif"></button></div>
+      <h3>Filtreye ara ver</h3>
+      <div class="sira" style="margin-top:0"><button data-is="ara" data-dk="15">15 dk</button><button data-is="ara" data-dk="30">30 dk</button><button data-is="ara" data-dk="60">1 saat</button><button data-is="ara" data-dk="0">Devam et</button></div>
+      <h3>Şu an oynayan</h3><div class="soluk" id="oynayan">—</div>
+      <h3>Son engel</h3><div class="soluk" id="sonEngel">—</div>
+    </div></details>
+    <details id="basliklar" data-ad="Bölüm sınırı olan başlıklar" data-ik="liste"><div class="ic">
+      <p class="soluk">Aynı bölüm 7 günde en çok seçtiğin sayıda izlenir. 0 seçersen hiç izlenmez. Başlığın bir parçasını yazman yeter.</p>
+      <form class="sira" data-form="baslikEkle"><input id="yeniBaslik" maxlength="80" placeholder="ör. Pepe" aria-label="Yeni başlık"><button class="ana">Ekle</button></form>
+      <div id="baslikListe" style="margin-top:10px"></div>
+      <label class="blok" for="aLimit">Yeni başlıklar için izin sayısı (0–99)</label>
+      <div class="sira" style="margin-top:0"><input id="aLimit" type="number" min="0" max="99"><button data-is="denetimKaydet">Kaydet</button></div>
+    </div></details>
+    <details id="kelimeler" data-ad="TV'yi kapatan kelimeler" data-ik="yasak"><div class="ic">
+      <p class="soluk">Başlığında bu kelimelerden biri geçen video oynarsa TV hemen kapanır. Kelime yukarıdaki başlık listesinde de varsa oradaki kural geçerli olur.</p>
+      <label class="blok" for="kelimeAlan">Her satıra bir kelime</label><textarea id="kelimeAlan"></textarea>
+      <label class="blok" for="kelimeAralik">Kontrol sıklığı</label><select id="kelimeAralik"></select>
+      <div class="sira"><button class="ana" data-is="kelimeKaydet">Kelimeleri kaydet</button></div>
+    </div></details>
+    <details id="izlenenler" data-ad="İzlenen bölümler" data-ik="saat"><div class="ic">
+      <div id="izListe"></div>
+      <div class="sira"><button class="kirmizi" data-is="izSifirla" id="izSifirla">Tüm kayıtları sil</button></div>
+    </div></details>
+  </div>
+
+  <h2>Uygulamalar</h2>
+  <div class="kutu liste" style="--renk:#63d297">
+    <details id="konum" data-ad="Evde / dışarıda" data-ik="ev"><div class="ic">
+      <p class="soluk">Dışarıda modunda, seçtiğin uygulamalar TV'de açılmaz.</p>
+      <div class="secim" id="modlar"><button data-is="mod" data-m="evde">Evde</button><button data-is="mod" data-m="otomatik">Otomatik</button><button data-is="mod" data-m="disarida">Dışarıda</button></div>
+      <p class="soluk" id="telefonBilgi"></p>
+      <h3>Otomatik mod için telefonun</h3>
+      <label class="blok" for="aIp">Telefonun ev ağındaki IPv4 adresi</label><input id="aIp" inputmode="decimal" placeholder="192.168.2.4">
+      <label class="blok" for="aBekleme">Kaç dakika görülmezse dışarıda sayılsın</label><input id="aBekleme" type="number" min="1" max="240">
+      <label class="blok" for="aAralik">Denetim aralığı (saniye)</label><input id="aAralik" type="number" min="10" max="600">
+      <p class="soluk">Uyuyan telefon yanıt vermeyebilir; süreyi çok kısa tutma.</p>
+      <div class="sira"><button class="ana" data-is="denetimKaydet">Kaydet</button><button data-is="telefonTest">Telefonu test et</button></div>
+      <p class="soluk" id="testSonuc"></p>
+    </div></details>
+    <details id="uygulamalar" data-ad="Dışarıdayken engellenenler" data-ik="kareler"><div class="ic"><div id="uygListe" class="soluk">Yükleniyor…</div></div></details>
+  </div>
+</div>
+
+<div>
+  <h2>VPN</h2>
+  <div class="kutu liste" style="--renk:#5fc9dc">
+    <details id="vpn" data-ad="VPN durumu" data-ik="kure" data-vpn><div class="ic">
+      <dl id="vpnBilgi"></dl>
+      <div class="sira"><button class="ana" data-is="komut" data-c="baslat" data-o="vpnCikti">Başlat</button><button data-is="komut" data-c="yeniden" data-o="vpnCikti">Yeniden başlat</button><button class="kirmizi" data-is="komut" data-c="durdur" data-o="vpnCikti">Durdur</button></div>
+      <div class="sira"><button data-is="komut" data-c="test" data-o="vpnCikti">Bağlantıyı test et</button></div>
+      <pre id="vpnCikti"></pre>
+    </div></details>
+    <details id="kullanicilar" data-ad="VPN kullanıcıları" data-ik="kisi" data-vpn><div class="ic">
+      <form class="sira" data-form="kullaniciEkle"><input id="yeniKul" maxlength="24" placeholder="annemin-telefonu" aria-label="Yeni kullanıcı adı"><button class="ana">Ekle</button></form>
+      <div id="kulListe" style="margin-top:10px"></div>
+      <p class="soluk">Android'de Hiddify veya v2rayNG, iPhone'da Hiddify veya Streisand, Windows'ta Hiddify kullan. QR kodu okut ya da linki yapıştır.</p>
+    </div></details>
+    <details id="vpnAdres" data-ad="VPN adresi" data-ik="zincir" data-vpn><div class="ic">
+      <div class="adres" id="vpnHost">—</div><p class="soluk" id="vpnHostAlt"></p>
+      <div class="sira"><button data-is="kopyala" data-n="vpnHost">Kopyala</button><button data-is="komut" data-c="yeniurl" data-o="adresCikti">Yeni adres al</button></div>
+      <pre id="adresCikti"></pre>
+      <h3>Değişmeyen adres (ücretsiz)</h3>
+      <p class="soluk">Cloudflare hesabında sabit bir workers.dev adresi kurulur; telefonlardaki profil hep çalışır.</p>
+      <div class="satir"><span class="ad">Sabit adresi kullan<br><span class="soluk" id="cfwDurum"></span></span><button class="sw" role="switch" aria-label="Sabit adresi kullan" id="cfwAcik" data-is="cfwAnahtar"></button></div>
+      <details><summary style="padding:0"><span class="ad soluk">Token nasıl alınır?</span><span class="ok"></span></summary><ol class="soluk"><li>dash.cloudflare.com'da ücretsiz hesap aç.</li><li>Profil → API Tokenları → Token Oluştur'a gir.</li><li>"Edit Cloudflare Workers" şablonunu seç.</li><li>Kendi hesabını ve "Tüm bölgeler"i seçip token'ı oluştur.</li><li>Token'ı aşağıya yapıştır.</li></ol></details>
+      <label class="blok" for="cfwToken">Cloudflare API token'ı <span id="cfwMaske"></span></label><input id="cfwToken" type="password" autocomplete="off">
+      <div class="sira"><button class="ana" data-is="cfwKaydet">Kaydet ve kur</button><button data-is="komut" data-c="sabitadres" data-o="adresCikti">Şimdi güncelle</button><button class="kirmizi" data-is="cfwSil">Token'ı sil</button></div>
+      <h3>Tünel türü</h3>
+      <select id="cfMod" aria-label="Tünel türü"><option value="quick">Hızlı tünel (hesapsız, adresi değişebilir)</option><option value="token">Kendi alan adım (Cloudflare tüneli)</option></select>
+      <div id="cfAlan" hidden>
+        <label class="blok" for="cfToken">Tünel token'ı <span id="cfVar"></span></label><input id="cfToken" type="password" autocomplete="off">
+        <label class="blok" for="cfHost">Genel ad</label><input id="cfHost" placeholder="vpn.alanadiniz.com">
+        <p class="soluk">Cloudflare'de bu ad için servis: <span class="mono" id="cfServis"></span></p>
+      </div>
+      <div class="sira"><button data-is="cfKaydet">Tünel türünü kaydet</button><button class="kirmizi" data-is="cfSil" id="cfSil" hidden>Tünel token'ını sil</button></div>
+    </div></details>
+  </div>
+
+  <h2>Telegram</h2>
+  <div class="kutu liste" style="--renk:#6db7ff">
+    <details id="telegram" data-ad="Telegram botu" data-ik="ucak" data-vpn><div class="ic">
+      <p class="soluk" id="tgDurum"></p>
+      <label class="blok" for="tgToken">Bot token'ı (BotFather'dan) <span id="tgMaske"></span></label><input id="tgToken" type="password" autocomplete="off" placeholder="123456789:AA…">
+      <div class="sira"><button class="ana" data-is="tgKaydet">Kaydet</button><button data-is="tgTest">Test mesajı gönder</button><button class="kirmizi" data-is="tgSil">Token'ı sil</button></div>
+      <p class="soluk">Botta /menu yazınca düğmeli menü açılır.</p>
+    </div></details>
+    <details id="hesaplar" data-ad="İzinli hesaplar" data-ik="kisi" data-vpn><div class="ic">
+      <p class="soluk">Bota yazınca sana Telegram kimliğini söyler. O numarayı ekle. Listedekiler TV'yi de yönetebilir.</p>
+      <form class="sira" data-form="hesapEkle"><input id="yeniHesap" inputmode="numeric" placeholder="Telegram ID" aria-label="Telegram ID"><button class="ana">Ekle</button></form>
+      <div id="hesapListe" style="margin-top:10px"></div>
+    </div></details>
+    <details id="bildirimler" data-ad="Bildirimler" data-ik="zil"><div class="ic">
+      <div class="satir"><span class="ad">Engellenen başlıklar<br><span class="soluk">Bir başlık engellenince haber ver</span></span><button class="sw" role="switch" aria-label="Engellenen başlık bildirimi" id="bilBaslik" data-is="bilBaslik"></button></div>
+      <div class="satir"><span class="ad">Adres değişiklikleri<br><span class="soluk">VPN veya panel adresi değişince yenisini gönder</span></span><button class="sw" role="switch" aria-label="Adres değişikliği bildirimi" id="bilAdres" data-is="bilAdres"></button></div>
+    </div></details>
+  </div>
+
+  <h2>Güvenlik ve erişim</h2>
+  <div class="kutu liste" style="--renk:#f2c14e">
+    <details id="disErisim" data-ad="Dışarıdan erişim" data-ik="kure" data-vpn><div class="ic">
+      <div class="satir"><span class="ad">Paneli internete aç<br><span class="soluk">Girişte PIN değil, aşağıdaki parola sorulur</span></span><button class="sw" role="switch" aria-label="Paneli internete aç" id="disAcik" data-is="disAnahtar"></button></div>
+      <div class="adres" id="disAdres"></div>
+      <div class="sira"><button data-is="kopyala" data-n="disAdres" id="disKopya">Adresi kopyala</button></div>
+      <label class="blok" for="disParola">Yeni giriş parolası (en az 10 karakter)</label><input id="disParola" type="password" autocomplete="new-password">
+      <div class="sira"><button class="ana" data-is="parolaKaydet">Parolayı değiştir</button></div>
+      <p class="soluk">5 yanlış denemede o adres 10 dakika engellenir.</p>
+    </div></details>
+    <details id="pin" data-ad="PIN" data-ik="kilit"><div class="ic">
+      <p class="soluk">TV'deki ayarlar ve ev ağından panele giriş için kullanılır.</p>
+      <label class="blok" for="yeniPin">Yeni PIN (4–8 rakam)</label><input id="yeniPin" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password">
+      <label class="blok" for="yeniPin2">Yeni PIN tekrar</label><input id="yeniPin2" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password">
+      <div class="sira"><button class="ana" data-is="pinKaydet">PIN'i değiştir</button></div>
+    </div></details>
+  </div>
+
+  <h2>Sistem</h2>
+  <div class="kutu liste" style="--renk:#b5a3f5">
+    <details id="kayitlar" data-ad="Kayıtlar" data-ik="dosya"><div class="ic">
+      <div class="sira" style="margin-top:0"><select id="kayitTur" aria-label="Kayıt türü"><option value="tv">TV olayları</option><option value="panel">Panel ve komutlar</option><option value="vpn">VPN</option><option value="tunel">Tünel</option></select><button data-is="kayitYenile">Yenile</button></div>
+      <pre id="kayitCikti"></pre>
+    </div></details>
+    <details id="cihaz" data-ad="Cihaz bilgisi" data-ik="ekran" data-vpn><div class="ic"><dl id="cihazBilgi"></dl></div></details>
+    <details id="komutlar" data-ad="Komut çalıştır" data-ik="komut" data-vpn><div class="ic">
+      <p class="soluk">Telegram botundaki komutların aynısı.</p>
+      <select id="komutSec" aria-label="Komut"></select>
+      <div id="komutDegerKap"><label class="blok" for="komutDeger" id="komutEtiket"></label><input id="komutDeger"></div>
+      <div class="sira"><button class="ana" data-is="komutCalistir">Çalıştır</button></div>
+      <pre id="komutCikti"></pre>
+    </div></details>
+  </div>
+</div>
+</main>
+<p class="soluk" id="surum" style="text-align:center;margin-top:22px"></p>
+</div>
+<div id="toast" role="status"></div>
+
+<script>
+"use strict";
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const IKON={takvim:"M4 6h16v14H4zM4 10h16M8 3v4M16 3v4",ay:"M20 14A8 8 0 1 1 10 4a6.5 6.5 0 0 0 10 10z",kalkan:"M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z",liste:"M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01",
+yasak:"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM6 6l12 12",saat:"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2",ev:"M4 11l8-7 8 7v9h-5v-6H9v6H4z",kareler:"M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z",
+kure:"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c4 5 4 13 0 18M12 3c-4 5-4 13 0 18",kisi:"M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 21c0-4 3-6 8-6s8 2 8 6",zincir:"M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1",
+ucak:"M21 4L3 11l6 2 2 6 3-4 5 4z",zil:"M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4",kilit:"M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3",dosya:"M6 3h9l4 4v14H6zM9 12h7M9 16h7",ekran:"M3 5h18v12H3zM8 21h8",komut:"M5 7l5 5-5 5M12 19h7"};
+const GUN=["Pzt","Sal","Çar","Per","Cum","Cmt","Paz"];
+const BOLUM=[...document.querySelectorAll("details[data-ad]")];
+BOLUM.forEach(d=>d.insertAdjacentHTML("afterbegin",`<summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${IKON[d.dataset.ik]}"/></svg><span class="ad">${d.dataset.ad}</span><span class="oz" id="o-${d.id}"></span><span class="ok"></span></summary>`));
+const oz=(id,t)=>{$("o-"+id).textContent=t};
+const anahtar=(id,v)=>$(id).setAttribute("aria-checked",!!v);
+const acikMi=id=>$(id).getAttribute("aria-checked")==="true";
+
+function toast(m,hata){const t=$("toast");t.textContent=m;t.className=hata?"g h":"g";clearTimeout(t._z);t._z=setTimeout(()=>t.className="",hata?4500:2400)}
+async function api(yol,govde,metot){
+  let r;
+  try{r=await fetch(yol,{method:metot||(govde?"POST":"GET"),headers:{"X-TV":"1","Content-Type":"application/json"},body:govde?JSON.stringify(govde):undefined,credentials:"same-origin"})}
+  catch(e){throw Error("TV'ye ulaşılamıyor")}
+  if(r.status===401){kirli.clear();location.replace("/");throw Error("Oturum bitti")}
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw Error(j.error||j.hata||"Hata "+r.status);
+  return j;
+}
+const tv=(y,g)=>api("/tv/api/"+y,g), ug=(y,g,m)=>api("/ugur/api/"+y,g,m), ayarYaz=g=>api("/api/settings",g);
+function sure(s){s=Math.max(0,Math.floor(s));const g=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);return g?g+" gün "+h+" sa":h?h+" sa "+m+" dk":m?m+" dk":s+" sn"}
+const simdi=()=>Date.now()/1000;
+const saatYaz=t=>new Date(t*1000).toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"});
+
+// Kaydedilmemiş alanlar yenilemede ezilmez, sayfadan çıkarken uyarılır
+const kirli=new Set();
+$("menu").addEventListener("input",e=>{const d=e.target.closest("details[data-ad]");if(d&&["saatler","kelimeler","uyku"].includes(d.id))kirli.add(d.id)});
+addEventListener("beforeunload",e=>{if(kirli.size){e.preventDefault();e.returnValue=""}});
+
+// ---------------------------------------------------------------- durum ve özetler
+let T=null,U=null,V=null,S=null;
+async function tvYenile(){
+  try{T=await tv("durum")}catch(e){$("tvDurum").textContent=e.message;$("tvKural").textContent="Yeniden denenecek.";$("tvNokta").className="nokta";throw e}
+  $("tvNokta").className="nokta "+(T.engelli?"kotu":T.tv_acik?"iyi":"");
+  $("tvDurum").textContent=(T.tv_acik?"TV açık":"TV kapalı")+(T.engelli?", izin saati dışında":"");
+  $("tvKural").textContent=T.degisim;$("hIptal").hidden=!T.ek_sure;$("surum").textContent="Sürüm "+T.surum;
+  const g=T.gunler[T.bugun];
+  oz("saatler",!T.saat_aktif?"Kapalı":g.ac||g.kapat?"Bugün "+(g.ac||"00:00")+"–"+(g.kapat||"24:00"):"Bugün sınırsız");
+  oz("kelimeler",T.anahtarlar.length+" kelime");
+  anahtar("saatAktif",T.saat_aktif);anahtar("filtreAktif",T.filtre_aktif);
+}
+async function ugYenile(){
+  U=await ug("durum");const ara=U.duraklat_bitis>simdi();
+  oz("filtre",!U.filtre?"Kapalı":ara?"Ara: "+saatYaz(U.duraklat_bitis)+"'e kadar":"Açık");
+  $("hAra").textContent=ara?"Filtreyi sürdür":"Filtreye 30 dk ara";$("hAra").dataset.is=ara?"araBitir":"ara30";
+  oz("basliklar",U.baslik_sayisi+" etkin");
+  oz("konum",(U.evde?"Evde":"Dışarıda")+(U.mod==="otomatik"?", otomatik":""));
+  document.querySelectorAll("#modlar button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===U.mod));
+  $("telefonBilgi").textContent=U.mod==="otomatik"?"Telefon en son "+sure(simdi()-U.telefon.son_gorulme)+" önce görüldü.":"Elle seçildi.";
+  $("oynayan").innerHTML=U.oynayan.length?U.oynayan.map(o=>esc(o.baslik||"Başlıksız")+" ("+esc(o.ad)+")").join("<br>"):"Oynayan bir şey yok";
+  const e=U.son_tespit;$("sonEngel").textContent=e?e.baslik+" ("+sure(simdi()-e.zaman)+" önce, kural: "+e.kural+")":"Henüz yok";
+}
+async function vpnYenile(){
+  try{V=await api("/api/status")}catch(e){V=null;document.querySelectorAll("details[data-vpn]").forEach(d=>oz(d.id,"Kullanılamıyor"));throw e}
+  const eksik=!V.bins["sing-box"]||!V.bins.cloudflared, st=i=>i.running?"Çalışıyor ("+sure(i.uptime)+")":"Durdu";
+  oz("vpn",eksik?"Bu cihazda yok":V.vpn.running&&V.tunnel.running?"Çalışıyor":V.vpn.running||V.tunnel.running?"Bağlanıyor":"Durdu");
+  $("vpnBilgi").innerHTML=dl([["VPN",st(V.vpn)],["Tünel",st(V.tunnel)],["Son test",V.last_test?V.last_test.msg:"Yapılmadı"]].concat(eksik?[["Eksik program","Bu cihaz VPN'i desteklemiyor"]]:[]));
+  oz("kullanicilar",V.users+" kişi");
+  const sabit=V.cfw&&V.cfw.active;
+  oz("vpnAdres",!V.link_host?"Yok":sabit||V.cf_mode==="token"?"Sabit":"Değişebilir");
+  $("vpnHost").textContent=V.link_host||"Adres yok";
+  $("vpnHostAlt").textContent=!V.link_host?(V.tunnel.running?"Tünel bağlanıyor.":"VPN kapalı."):sabit||V.cf_mode==="token"?"Bu adres değişmez.":"VPN yeniden başlayınca değişir.";
+  oz("telegram",/^bağlı/.test(V.tg)?"Bağlı":/^sorun/.test(V.tg)?"Sorun var":"Kapalı");$("tgDurum").textContent="Durum: "+V.tg;
+  oz("disErisim",V.panel_public?"Açık":"Kapalı");anahtar("disAcik",V.panel_public);
+  $("disAdres").textContent=!V.panel_public?"":V.panel_host?"https://"+V.panel_host:"Adres hazırlanıyor…";$("disKopya").hidden=!V.panel_host;
+  const y=V.sys||{};oz("cihaz",y.mem_free_mb?y.mem_free_mb+" MB boş RAM":"");
+  $("cihazBilgi").innerHTML=dl([["Boş RAM",(y.mem_free_mb||"?")+" / "+(y.mem_total_mb||"?")+" MB"],["Boş disk",(y.disk_free_mb||"?")+" / "+(y.disk_total_mb||"?")+" MB"],["TV açık kalma süresi",y.uptime!=null?sure(y.uptime):"?"],["Ev ağı adresi",y.lan||"?"],["İşlemci",(y.cores||"?")+" çekirdek"]]);
+}
+const dl=l=>l.map(([a,b])=>`<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join("");
+
+// ---------------------------------------------------------------- bölümler açılınca doldurulur
+function gunCiz(){
+  $("gunler").innerHTML=T.gunler.map((g,i)=>`<div class="gun${i===T.bugun?" bugun":""}"><b>${GUN[i]}</b><input type="time" id="ac${i}" value="${esc(g.ac)}" aria-label="${GUN[i]} açılış"><input type="time" id="kp${i}" value="${esc(g.kapat)}" aria-label="${GUN[i]} kapanış"><button data-is="gunSil" data-i="${i}" aria-label="${GUN[i]} sınırını kaldır">✕</button></div>`).join("");
+}
+function saatSec(id,hs){const[h,m]=hs.split(":"),d=$(id+"D");$(id+"S").value=h;if(![...d.options].some(o=>o.value===m))d.add(new Option(m,m));d.value=m}
+const saatOku=id=>$(id+"S").value+":"+$(id+"D").value;
+for(const id of["uBas","uBit"]){for(let i=0;i<24;i++){const x=String(i).padStart(2,"0");$(id+"S").add(new Option(x,x))}for(let i=0;i<60;i+=5){const x=String(i).padStart(2,"0");$(id+"D").add(new Option(x,x))}}
+function uykuUyar(){const h=+$("uBasS").value;$("uykuUyari").textContent=h>=5&&h<17?"Başlangıç gündüz saatinde. Akşam için 20:30 gibi bir saat seç.":""}
+$("uBasS").onchange=uykuUyar;
+async function uykuYukle(){
+  const u=await ug("uyku");
+  oz("uyku",u.simdi_aktif?"Şu an uyku saati":!u.aktif?"Kapalı":u.atla_bitis?"Bu gece atlandı":u.bas+"–"+u.bit);
+  $("hUyku").textContent=u.simdi_aktif?"Uykuyu bitir":"Uykuyu başlat";$("hUyku").dataset.is=u.simdi_aktif?"uykuAtla":"uykuSimdi";
+  $("uykuEk").textContent=u.atla_bitis?"Uyku "+saatYaz(u.atla_bitis)+"'e kadar atlandı.":u.elle_bitis?"Elle başlatıldı, "+saatYaz(u.elle_bitis)+"'e kadar sürer.":"";
+  anahtar("uAktif",u.aktif);anahtar("uIsrar",u.israr);
+  if(kirli.has("uyku"))return;
+  saatSec("uBas",u.bas);saatSec("uBit",u.bit);$("uBaslik").value=u.baslik;$("uMesaj").value=u.mesaj;
+  if(![...$("uKapat").options].some(o=>+o.value===u.kapat_dk))$("uKapat").add(new Option(u.kapat_dk+" dk sonra",u.kapat_dk));
+  $("uKapat").value=u.kapat_dk;uykuUyar();
+}
+async function denetimYukle(){const a=await ug("ayarlar");$("aIp").value=a.evde.ip||"";$("aBekleme").value=a.evde.bekleme_dk;$("aAralik").value=a.aralik;$("aLimit").value=a.varsayilan_limit;anahtar("bilBaslik",a.tg_bildirim);return a}
+async function baslikYukle(){
+  const l=await ug("basliklar"),say=[0,1,2,3,4,5,6,7,8,9,10,15,20,30,50,99];
+  $("baslikListe").innerHTML=l.map(b=>{const n=[...new Set([...say,b.limit])].sort((x,y)=>x-y);
+    return `<div class="satir sar" data-id="${esc(b.id)}"><span class="ad">${esc(b.metin)}</span><button class="sw" role="switch" aria-checked="${b.aktif}" aria-label="${esc(b.metin)} kuralı" data-is="bAktif"></button>
+    <select data-b="limit" aria-label="İzin sayısı">${n.map(x=>`<option value="${x}"${x===b.limit?" selected":""}>${x?x+" kez":"Hiç"}</option>`).join("")}</select>
+    <select data-b="eylem" aria-label="Sınır aşılınca"><option value="kapat">Videoyu kapat</option><option value="uyku"${b.eylem==="uyku"?" selected":""}>TV'yi kapat</option></select>
+    <button class="kirmizi" data-is="bSil">Sil</button></div>`}).join("")||'<p class="soluk">Liste boş. Yukarıdan ilk başlığı ekle.</p>';
+}
+async function izYukle(){
+  const r=await ug("izlenenler");oz("izlenenler",r.liste.length?r.liste.length+" bölüm":"Yok");$("izSifirla").hidden=!r.liste.length;
+  $("izListe").innerHTML=r.liste.map(z=>`<div class="satir"><span class="ad">${esc(z.baslik)}<br><span class="soluk">${z.sayi} / ${z.limit??"?"} izlendi, ${sure(simdi()-z.son)} önce</span></span><button data-is="hak" data-id="${esc(z.id)}">+1 hak</button></div>`).join("")||'<p class="soluk">Son 7 günde listendeki başlıklardan izlenen yok.</p>';
+}
+async function uygYukle(){
+  const l=await ug("uygulamalar");oz("uygulamalar",l.filter(u=>u.secili).length+" seçili");
+  l.sort((a,b)=>b.secili-a.secili||a.ad.localeCompare(b.ad,"tr"));
+  $("uygListe").innerHTML=l.map(u=>`<div class="satir"><span class="ad" style="color:var(--yazi)">${esc(u.ad)}${u.askida?'<br><span class="uyar">Şu an engelli</span>':""}</span><button class="sw" role="switch" aria-checked="${u.secili}" aria-label="${esc(u.ad)}" data-is="uSec" data-pkg="${esc(u.pkg)}"></button></div>`).join("")||"Uygulama bulunamadı.";
+}
+let K=[];
+async function kulYukle(){
+  K=(await api("/api/users")).users;
+  $("kulListe").innerHTML=K.map((u,i)=>`<div class="satir sar" data-i="${i}"><span class="ad">${esc(u.name)}<br><span class="soluk">${u.link?esc(u.created):"Adres hazır olunca link oluşacak"}</span></span>${u.link?'<button data-is="kLink">Linki kopyala</button><button data-is="kQr">QR</button>':""}<button class="kirmizi" data-is="kSil">Sil</button><div class="qrYer" style="flex-basis:100%" hidden></div></div>`).join("")||'<p class="soluk">Henüz kullanıcı yok.</p>';
+}
+async function setYukle(){
+  S=await api("/api/settings");const m=(v,t)=>v?"(kayıtlı: "+t+")":"(girilmedi)";
+  $("tgMaske").textContent=m(S.tg_set,S.tg_token_mask);anahtar("bilAdres",S.tg_notify);oz("hesaplar",S.tg_allowed.length+" hesap");
+  $("hesapListe").innerHTML=S.tg_allowed.map(i=>`<div class="satir"><span class="ad mono">${esc(i)}</span><button class="kirmizi" data-is="hesapSil" data-id="${esc(i)}">Kaldır</button></div>`).join("")||'<p class="soluk">Liste boş; bot kimseye yanıt vermez.</p>';
+  anahtar("cfwAcik",S.cfw_enabled);$("cfwMaske").textContent=m(S.cfw_token_set,S.cfw_token_mask);$("cfwDurum").textContent=S.cfw_msg||(S.cfw_token_set?"":"Önce token gir");
+  $("cfMod").value=S.cf_mode;$("cfAlan").hidden=S.cf_mode!=="token";$("cfVar").textContent=S.cf_token_set?"(kayıtlı)":"(girilmedi)";$("cfSil").hidden=!S.cf_token_set;$("cfHost").value=S.cf_hostname||"";$("cfServis").textContent="http://localhost:"+S.vless_port;
+}
+$("cfMod").onchange=()=>$("cfAlan").hidden=$("cfMod").value!=="token";
+async function kayitYukle(){
+  const t=$("kayitTur").value,l=t==="tv"?await ug("log?n=200"):(await api("/api/logs?t="+t)).lines;
+  $("kayitCikti").textContent=l.slice().reverse().join("\n")||"Kayıt yok.";
+}
+$("kayitTur").onchange=()=>kayitYukle().catch(e=>toast(e.message,1));
+let C=[];
+async function komutYukle(){
+  if(!C.length){C=(await api("/api/commands")).commands;$("komutSec").innerHTML=C.map((c,i)=>`<option value="${i}">${esc(c.desc)}</option>`).join("")}
+  komutSecildi();
+}
+function komutSecildi(){const c=C[$("komutSec").value];$("komutDegerKap").hidden=!c.arg;$("komutEtiket").textContent="Değer ("+c.arg+")";$("komutDeger").value=""}
+$("komutSec").onchange=komutSecildi;
+async function komut(c,arg,cikti){
+  if(({durdur:1,tvkapat:1,sil:1})[c]&&!confirm(c==="durdur"?"VPN durdurulsun mu? Bağlı telefonların bağlantısı kesilir.":c==="sil"?arg+" silinsin mi?":"TV şimdi kapatılsın mı?"))return;
+  $(cikti).textContent="İşleniyor…";
+  try{$(cikti).textContent=(await api("/api/cmd",{cmd:c,arg:arg||""})).text}catch(e){$(cikti).textContent="";throw e}
+  await vpnYenile().catch(()=>{});
+}
+const YUKLE={
+  saatler(){if(!kirli.has("saatler"))gunCiz()},uyku:uykuYukle,filtre:ugYenile,
+  async basliklar(){await Promise.all([baslikYukle(),denetimYukle()])},
+  kelimeler(){if(kirli.has("kelimeler"))return;$("kelimeAlan").value=T.anahtarlar.join("\n");const l=T.araliklar.slice();if(!l.some(x=>x.sn===T.aralik))l.push({sn:T.aralik,ad:T.aralik+" saniye"});
+    $("kelimeAralik").innerHTML=l.map(x=>`<option value="${x.sn}"${x.sn===T.aralik?" selected":""}>${esc(x.ad)}</option>`).join("")},
+  izlenenler:izYukle,konum:denetimYukle,uygulamalar:uygYukle,vpn:vpnYenile,kullanicilar:kulYukle,
+  vpnAdres:setYukle,telegram:setYukle,hesaplar:setYukle,
+  async bildirimler(){await denetimYukle();await setYukle()},disErisim:vpnYenile,kayitlar:kayitYukle,cihaz:vpnYenile,komutlar:komutYukle
+};
+async function doldur(id){try{if(!T)await tvYenile();if(YUKLE[id])await YUKLE[id]()}catch(e){toast(e.message,1)}}
+BOLUM.forEach(d=>d.addEventListener("toggle",()=>{if(d.open)doldur(d.id)}));
+
+// ---------------------------------------------------------------- işlemler
+const tamam=m=>toast(m||"Kaydedildi");
+async function hizli(islem){const r=await tv("hizli",{islem});tamam(r.mesaj);await tvYenile()}
+async function ara(dk){await ug("duraklat",{dk});tamam(dk?"Filtreye "+dk+" dk ara verildi":"Filtre sürüyor");await ugYenile()}
+async function uykuIs(n,m){await ug("uyku/"+n,{});tamam(m);await uykuYukle()}
+async function denetimYaz(){
+  const sayi=(id,a,b,ad)=>{const n=$(id).valueAsNumber;if(!Number.isInteger(n)||n<a||n>b)throw Error(ad+" "+a+" ile "+b+" arasında olmalı");return n};
+  await ug("ayarlar",{aralik:sayi("aAralik",10,600,"Denetim aralığı"),varsayilan_limit:sayi("aLimit",0,99,"İzin sayısı"),evde:{ip:$("aIp").value.trim(),bekleme_dk:sayi("aBekleme",1,240,"Bekleme süresi")}});tamam();await ugYenile()
+}
+const satirId=b=>b.closest("[data-id]").dataset.id, kul=b=>K[b.closest("[data-i]").dataset.i];
+async function kopyala(t){try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement("textarea");a.value=t;document.body.append(a);a.select();const o=document.execCommand("copy");a.remove();if(!o){prompt("Kopyala:",t);return}}toast("Kopyalandı")}
+function qrYukle(){return window.QRCode?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js";s.integrity="sha512-CNgIRecGo7nphbeZ04Sc13ka07paqdeTu0WR1IM4kNcpmBAUSHSQX0FslNhTDadL4O5SAGapGt4FodqL8My0mA==";s.crossOrigin="anonymous";s.onload=ok;s.onerror=()=>no(Error("QR hazırlanamadı, linki kopyala"));document.head.append(s)})}
+const IS={
+  cikis(){location.href="/cikis"},
+  kapat(){if(confirm("TV şimdi kapatılsın mı?"))return hizli("kapat")},ek30:()=>hizli("ek30"),ekIptal:()=>hizli("iptal"),
+  ara30:()=>ara(30),araBitir:()=>ara(0),ara:b=>ara(+b.dataset.dk),
+  uykuSimdi(){if(confirm("Uyku ekranı şimdi açılsın mı?"))return uykuIs("simdi","Uyku ekranı açılıyor")},uykuAtla:()=>uykuIs("atla","Bu gece uyku ekranı açılmayacak"),
+  async tvAnahtar(b){const y=!acikMi(b.id);await tv("ayar",{[b.dataset.alan]:y});tamam(y?"Açıldı":"Kapatıldı");await tvYenile();await ugYenile()},
+  gunSil(b){$("ac"+b.dataset.i).value=$("kp"+b.dataset.i).value="";kirli.add("saatler")},
+  kopya(b){for(const h of b.dataset.h.split(","))for(const a of["ac","kp"])$(a+h).value=$(a+b.dataset.k).value;kirli.add("saatler");toast("Kopyalandı, kaydetmeyi unutma")},
+  async saatKaydet(){await tv("ayar",{gunler:GUN.map((_,i)=>({ac:$("ac"+i).value,kapat:$("kp"+i).value}))});kirli.delete("saatler");tamam("Saatler kaydedildi");await tvYenile()},
+  async uykuAnahtar(b){const y=!acikMi(b.id);await ug("uyku",{[b.dataset.alan]:y});tamam(y?"Açıldı":"Kapatıldı");await uykuYukle()},
+  async uykuKaydet(){if(saatOku("uBas")===saatOku("uBit"))throw Error("Başlangıç ve bitiş aynı olamaz");await ug("uyku",{bas:saatOku("uBas"),bit:saatOku("uBit"),baslik:$("uBaslik").value,mesaj:$("uMesaj").value,kapat_dk:+$("uKapat").value});kirli.delete("uyku");tamam("Uyku saati kaydedildi");await uykuYukle()},
+  async bAktif(b){await ug("basliklar/"+satirId(b),{aktif:b.getAttribute("aria-checked")!=="true"});await baslikYukle();await ugYenile()},
+  async bSil(b){if(!confirm("Bu başlık silinsin mi?"))return;await ug("basliklar/"+satirId(b),null,"DELETE");tamam("Silindi");await baslikYukle();await ugYenile()},
+  denetimKaydet:denetimYaz,
+  async kelimeKaydet(){await tv("ayar",{anahtarlar:$("kelimeAlan").value.split("\n"),aralik:+$("kelimeAralik").value});kirli.delete("kelimeler");tamam("Kelimeler kaydedildi");await tvYenile()},
+  async hak(b){await ug("izlenenler/hak",{id:b.dataset.id});tamam("Bir izleme hakkı verildi");await izYukle()},
+  async izSifirla(){if(!confirm("Tüm izleme kayıtları silinsin mi? Bütün bölümler yeniden izlenebilir olur."))return;await ug("izlenenler/sifirla",{});tamam("Kayıtlar silindi");await izYukle()},
+  async mod(b){try{await ug("mod",{mod:b.dataset.m})}catch(e){throw b.dataset.m==="otomatik"?Error("Önce telefonun IPv4 adresini kaydet"):e}tamam();await ugYenile();await uygYukle()},
+  async telefonTest(){$("testSonuc").textContent="Test ediliyor…";try{const r=await ug("telefon_test",{});$("testSonuc").textContent=r.bulundu?"Telefon ev ağında görüldü.":"Telefon yanıt vermedi."}catch(e){$("testSonuc").textContent="Önce telefonun IPv4 adresini kaydet."}},
+  async uSec(b){await ug("uygulamalar",{pkg:b.dataset.pkg,secili:b.getAttribute("aria-checked")!=="true"});await uygYukle()},
+  komut:b=>komut(b.dataset.c,"",b.dataset.o),
+  komutCalistir(){const c=C[$("komutSec").value],a=c.arg?$("komutDeger").value.trim():"";if(c.arg&&!a&&!["log","bildirim","izin"].includes(c.name))throw Error("Bu komut için bir değer yaz");return komut(c.name,a,"komutCikti")},
+  kopyala:b=>b.dataset.n==="vpnHost"&&!(V&&V.link_host)?toast("Henüz adres yok",1):kopyala($(b.dataset.n).textContent),
+  kLink:b=>kopyala(kul(b).link),
+  async kQr(b){const y=b.closest("[data-i]").querySelector(".qrYer");if(!y.hidden){y.hidden=true;y.innerHTML="";return}await qrYukle();y.hidden=false;y.innerHTML='<div class="qr"></div>';new QRCode(y.firstChild,{text:kul(b).link,width:240,height:240,correctLevel:QRCode.CorrectLevel.M})},
+  async kSil(b){const u=kul(b);if(!confirm(u.name+" silinsin mi? Bu kişinin VPN bağlantısı kesilir."))return;await api("/api/users?name="+encodeURIComponent(u.name),null,"DELETE");tamam("Silindi");await kulYukle();await vpnYenile()},
+  async cfwAnahtar(){const y=!acikMi("cfwAcik");if(y&&!S.cfw_token_set)throw Error("Önce Cloudflare token'ını gir");if(!y&&!confirm("Sabit adres kapatılsın mı? Bu adresi kullanan telefonlar bağlanamaz."))return;await ayarYaz({cfw_enabled:y});tamam();await setYukle();await vpnYenile()},
+  async cfwKaydet(){const t=$("cfwToken").value.trim();if(!t&&!S.cfw_token_set)throw Error("Önce token'ı yapıştır");await ayarYaz(t?{cfw_token:t,cfw_enabled:true}:{cfw_enabled:true});$("cfwToken").value="";tamam("Kuruluyor, 20 saniye sürebilir");setTimeout(()=>{setYukle().catch(()=>{});vpnYenile().catch(()=>{})},15000)},
+  async cfwSil(){if(!confirm("Token silinsin ve sabit adres kapatılsın mı? Bu adresi kullanan telefonlar bağlanamaz."))return;await ayarYaz({cfw_token_clear:true});tamam("Token silindi");await setYukle();await vpnYenile()},
+  async cfKaydet(){const m=$("cfMod").value,g={cf_mode:m};if(m==="token"){const t=$("cfToken").value.trim(),h=$("cfHost").value.trim();if(!t&&!S.cf_token_set)throw Error("Tünel token'ını gir");if(!h)throw Error("Genel adı gir");if(t)g.cf_token=t;g.cf_hostname=h}await ayarYaz(g);$("cfToken").value="";tamam();await setYukle()},
+  async cfSil(){if(!confirm("Tünel token'ı silinsin ve hızlı tünele dönülsün mü?"))return;await ayarYaz({cf_token_clear:true});tamam("Token silindi");await setYukle()},
+  async tgKaydet(){const t=$("tgToken").value.trim();if(!t)throw Error("Token'ı gir");await ayarYaz({tg_token:t});$("tgToken").value="";tamam("Kaydedildi, bot bağlanıyor");await setYukle();setTimeout(()=>vpnYenile().catch(()=>{}),4000)},
+  async tgSil(){if(!confirm("Telegram token'ı silinsin mi? Bot kapanır."))return;await ayarYaz({tg_token_clear:true});tamam("Token silindi");await setYukle();await vpnYenile()},
+  async tgTest(){await api("/api/tg/test",{});tamam("Test mesajı gönderildi")},
+  async hesapSil(b){if(!confirm(b.dataset.id+" listeden kaldırılsın mı?"))return;await ayarYaz({tg_allowed:S.tg_allowed.filter(x=>String(x)!==b.dataset.id)});tamam("Kaldırıldı");await setYukle()},
+  async bilBaslik(b){const y=!acikMi(b.id);await ug("ayarlar",{tg_bildirim:y});anahtar(b.id,y);tamam(y?"Açıldı":"Kapatıldı")},
+  async bilAdres(b){const y=!acikMi(b.id);await ayarYaz({tg_notify:y});anahtar(b.id,y);tamam(y?"Açıldı":"Kapatıldı")},
+  async disAnahtar(){const y=!acikMi("disAcik");if(!y&&T.uzak&&!confirm("Şu an dışarıdan bağlısın. Kapatırsan bu sayfaya erişimin kesilir. Kapatılsın mı?"))return;await ayarYaz({panel_public:y});anahtar("disAcik",y);tamam(y?"Adres hazırlanıyor":"Dışarıdan erişim kapatıldı");setTimeout(()=>vpnYenile().catch(()=>{}),4000)},
+  async parolaKaydet(){const p=$("disParola").value;if(p.length<10)throw Error("Parola en az 10 karakter olmalı");await ayarYaz({panel_password:p});$("disParola").value="";tamam("Parola değişti")},
+  async pinKaydet(){const p=$("yeniPin").value;if(p!==$("yeniPin2").value)throw Error("İki PIN aynı değil");await tv("ayar",{pin:p});$("yeniPin").value=$("yeniPin2").value="";tamam("PIN değişti")},
+  kayitYenile:kayitYukle,
+  async baslikEkle(){const m=$("yeniBaslik").value.trim();if(!m)throw Error("Bir başlık yaz");try{await ug("basliklar",{metin:m})}catch(e){throw Error(/^İşlem/.test(e.message)?"Eklenemedi. Bu başlık listede olabilir.":e.message)}$("yeniBaslik").value="";tamam("Eklendi");await baslikYukle();await ugYenile()},
+  async kullaniciEkle(){await api("/api/users",{name:$("yeniKul").value});$("yeniKul").value="";tamam("Eklendi");await kulYukle();await vpnYenile()},
+  async hesapEkle(){const v=$("yeniHesap").value.trim();if(!/^-?\d+$/.test(v))throw Error("Sayısal bir Telegram ID gir");if(!S)await setYukle();await ayarYaz({tg_allowed:[...S.tg_allowed,v]});$("yeniHesap").value="";tamam("Eklendi");await setYukle()}
+};
+async function calistir(ad,b){
+  if(b.disabled)return;b.disabled=true;
+  try{await IS[ad](b)}catch(e){toast(e.message,1)}finally{b.disabled=false}
+}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-is]");if(b)calistir(b.dataset.is,b)});
+document.addEventListener("submit",e=>{const f=e.target.closest("[data-form]");if(f){e.preventDefault();calistir(f.dataset.form,f.querySelector("button"))}});
+$("baslikListe").addEventListener("change",async e=>{const s=e.target.closest("[data-b]");if(!s)return;try{await ug("basliklar/"+satirId(s),{[s.dataset.b]:s.dataset.b==="limit"?+s.value:s.value});tamam()}catch(x){toast(x.message,1);baslikYukle().catch(()=>{})}});
+
+// ---------------------------------------------------------------- başlangıç
+function hashAc(){const d=location.hash.length>1&&$(location.hash.slice(1));if(d&&d.matches("details[data-ad]")){d.open=true;d.scrollIntoView({block:"start"})}}
+addEventListener("hashchange",hashAc);
+const sessiz=f=>f().catch(()=>{});
+(async()=>{
+  await sessiz(tvYenile);hashAc();
+  await Promise.all([ugYenile,uykuYukle,vpnYenile].map(sessiz));
+  await Promise.all([izYukle,uygYukle,setYukle].map(sessiz));
+  let n=0;setInterval(()=>{if(document.hidden)return;sessiz(tvYenile);sessiz(ugYenile);if(++n%3===0){sessiz(vpnYenile);sessiz(uykuYukle)}},10000);
+})();
+</script>
+</body>
+</html>

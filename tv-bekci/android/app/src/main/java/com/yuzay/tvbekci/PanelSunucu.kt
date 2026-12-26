@@ -66,6 +66,8 @@ class PanelSunucu(private val s: BekciServisi) {
         }, "panel").apply { isDaemon = true }.start()
     }
 
+    fun oturumlariKapat() = oturumlar.clear()
+
     fun durdur() { kapandi = true; sunucular.forEach { runCatching { it.close() } }; havuzEv.shutdownNow(); havuzUzak.shutdownNow() }
 
     // ------------------------------------------------------------ HTTP
@@ -95,7 +97,7 @@ class PanelSunucu(private val s: BekciServisi) {
     }
 
     private fun yanit(k: Socket, kod: Int, govde: String = "", konum: String? = null, cerez: String? = null, tur: String = "text/html") {
-        val durum = mapOf(200 to "OK", 400 to "Bad Request", 401 to "Unauthorized", 303 to "See Other", 403 to "Forbidden", 404 to "Not Found", 429 to "Too Many Requests")[kod] ?: "OK"
+        val durum = mapOf(200 to "OK", 400 to "Bad Request", 401 to "Unauthorized", 303 to "See Other", 403 to "Forbidden", 404 to "Not Found", 429 to "Too Many Requests", 500 to "Internal Server Error")[kod] ?: "OK"
         val b = govde.toByteArray(Charsets.UTF_8)
         val sb = StringBuilder("HTTP/1.1 $kod $durum\r\nContent-Type: $tur; charset=utf-8\r\nCache-Control: no-store\r\nX-Frame-Options: DENY\r\nX-Content-Type-Options: nosniff\r\nReferrer-Policy: no-referrer\r\n")
         konum?.let { sb.append("Location: $it\r\n") }
@@ -143,8 +145,52 @@ class PanelSunucu(private val s: BekciServisi) {
         json(kod, o)
     }
 
+    /** TV saatleri, filtre, PIN ve hızlı işlemler. VPN bölümü çalışmasa da kullanılabilir. */
+    private fun tvApi(k: Socket, i: Istek, uzak: Boolean) {
+        fun json(kod: Int, o: org.json.JSONObject) = yanit(k, kod, o.toString(), tur = "application/json")
+        fun hata(kod: Int, m: String) = json(kod, org.json.JSONObject().put("error", m))
+        if (!oturum(i, uzak)) return hata(401, "Giriş gerekli")
+        if (i.basliklar["x-tv"] != "1") return hata(403, "Geçersiz istek")
+        try {
+            val b = org.json.JSONObject(i.govde.ifBlank { "{}" })
+            when ("${i.metot} ${i.yol}") {
+                "GET /tv/api/durum" -> json(200, TvApi.durum(Depo.oku(s), LocalDateTime.now(), s.ekranAcik(), uzak))
+                "POST /tv/api/ayar" -> {
+                    val a = Depo.oku(s)
+                    TvApi.uygula(a, b)
+                    if (!Depo.yaz(s, a)) return hata(500, "Kaydedilemedi, tekrar dene")
+                    Depo.log(s, if (b.has("pin")) "PIN panelden değiştirildi" else "Ayarlar panelden kaydedildi")
+                    json(200, org.json.JSONObject().put("mesaj", "Kaydedildi"))
+                }
+                "POST /tv/api/hizli" -> {
+                    val m = when (b.optString("islem")) {
+                        "kapat" -> { s.kapat("Panelden"); "TV kapatılıyor" }
+                        "ek30" -> s.ekSure(30, "Panelden")
+                        "iptal" -> s.ekSureIptal("Panelden")
+                        else -> return hata(400, "Geçersiz işlem")
+                    }
+                    json(200, org.json.JSONObject().put("mesaj", m))
+                }
+                else -> hata(404, "Bulunamadı")
+            }
+        } catch (e: IllegalArgumentException) { hata(400, e.message ?: "Geçersiz değer") }
+        catch (e: org.json.JSONException) { hata(400, "Geçersiz istek") }
+    }
+
     private fun isle(k: Socket, uzak: Boolean) {
         val i = oku(k) ?: return
+        if (i.yol.startsWith("/ugur/api/")) {
+            fun hata(kod: Int, mesaj: String) = yanit(k, kod, org.json.JSONObject().put("hata", mesaj).toString(), tur = "application/json")
+            if (!oturum(i, uzak)) return hata(401, "TV oturumu sona erdi")
+            if (i.basliklar["x-tv"] != "1") return hata(403, "Geçersiz istek")
+            val path=i.yol.removePrefix("/ugur/api/")
+            if(path=="aktar" && (uzak || !k.inetAddress.isLoopbackAddress))return hata(403,"Yalnızca TV üzerinden aktarılabilir")
+            val result=runCatching {
+                s.ugur.api(i.metot,path,org.json.JSONObject(i.govde.ifBlank { "{}" }))
+            }.getOrElse { return hata(400,"İşlem yapılamadı. Değerleri ve telefon IP adresini kontrol et.") }
+            return yanit(k,200,result,tur="application/json")
+        }
+        if (i.yol.startsWith("/tv/api/")) return tvApi(k, i, uzak)
         if (i.yol.startsWith("/api/")) return api(k, i, uzak)
         val yol = i.yol.substringBefore("#")
         if (i.metot == "GET") {
@@ -152,13 +198,10 @@ class PanelSunucu(private val s: BekciServisi) {
             val a = Depo.oku(s)
             if (a.pin.isEmpty()) return yanit(k, 200, PanelHtml.mesajSayfasi("Önce TV'de PIN belirle", "TV'de <b>TV Bekçi</b> uygulamasını aç ve ilk kurulumda PIN belirle."))
             if (!oturum(i, uzak)) return yanit(k, 200, PanelHtml.giris(uzak = uzak))
-            if (yol == "/vpn") return yanit(k, 200, s.assets.open("vpn.html").use { it.readBytes().toString(Charsets.UTF_8) })
-            val m = when (yol) {
-                "/?k=1" -> "✔ Kaydedildi." to "ok"; "/?e=1" -> "＋30 dakika izin verildi." to "ok"
-                "/?x=1" -> "TV kapatıldı." to "ok"; "/?i=1" -> "Ek süre iptal edildi." to "ok"
-                else -> "" to "ok"
-            }
-            return yanit(k, 200, PanelHtml.ana(a, s.ekranAcik(), Depo.sonKayitlar(s), m.first, m.second))
+            // Eski sayfaların yer imleri tek sayfadaki bölümüne gitsin
+            if (yol == "/ugur") return yanit(k, 303, konum = "/#basliklar")
+            if (yol == "/vpn") return yanit(k, 303, konum = "/#vpn")
+            return yanit(k, 200, s.assets.open("panel.html").use { it.readBytes().toString(Charsets.UTF_8) })
         }
         if (i.metot != "POST") return yanit(k, 404, "")
         val v = form(i.govde)
@@ -168,7 +211,7 @@ class PanelSunucu(private val s: BekciServisi) {
             val simdi = System.currentTimeMillis()
             val ip = (if (uzak) i.basliklar["cf-connecting-ip"] else null) ?: k.inetAddress.hostAddress.orEmpty()
             if (kilitli(ip)) return yanit(k, 429, PanelHtml.giris("Çok fazla yanlış deneme. 10 dakika bekle.", uzak))
-            val pin = v["pin"].orEmpty()
+            val pin = v["pin"].orEmpty().trim()
             val dogru = if (uzak) Vpn.calisan?.d?.s("panel_password").orEmpty() else a.pin
             if (a.pin.isNotEmpty() && dogru.isNotEmpty() && esit(pin, dogru)) {
                 synchronized(denemeler) { denemeler.remove(ip) }
@@ -181,44 +224,6 @@ class PanelSunucu(private val s: BekciServisi) {
             Depo.log(s, if (uzak) "Panelde internetten yanlış parola denemesi" else "Panelde yanlış PIN denemesi")
             if (yanlis(ip)) Vpn.calisan?.telegram?.duyur("⚠️ Panelde 5 yanlış giriş denemesi ($ip). 10 dakika engellendi.")
             return yanit(k, 403, PanelHtml.giris(if (uzak) "Parola yanlış." else "PIN yanlış.", uzak))
-        }
-        if (!oturum(i, uzak)) return yanit(k, 303, konum = "/")
-
-        when (yol) {
-            "/hizli", "/ek-iptal" -> {
-                val islem = if (yol == "/ek-iptal") "iptal" else v["islem"]
-                val simdi = LocalDateTime.now()
-                when (islem) {
-                    "kapat" -> { s.kapatSebep("Panelden elle kapatma"); return yanit(k, 303, konum = "/?x=1") }
-                    "ek30" -> {
-                        val taban = Kurallar.ekSure(a, simdi) ?: simdi
-                        a.ekSureBitis = taban.plusMinutes(30).withSecond(0).withNano(0).toString()
-                        Depo.yaz(s, a); Depo.log(s, "Panelden ek süre: ${a.ekSureBitis.substring(11, 16)} saatine kadar")
-                        return yanit(k, 303, konum = "/?e=1")
-                    }
-                    "iptal" -> { a.ekSureBitis = ""; Depo.yaz(s, a); return yanit(k, 303, konum = "/?i=1") }
-                }
-                return yanit(k, 303, konum = "/")
-            }
-            "/kaydet" -> {
-                val hatalar = mutableListOf<String>()
-                for (g in 0 until 7) {
-                    val ac = v["ac${g + 1}"].orEmpty().trim(); val kp = v["kapat${g + 1}"].orEmpty().trim()
-                    val h = Kurallar.gunHatasi(ac, kp)
-                    if (h != null) hatalar += "${Kurallar.GUNLER[g]} ($h)" else { a.gunler[g].ac = ac; a.gunler[g].kapat = kp }
-                }
-                a.saatAktif = "saat_aktif" in v
-                a.filtreAktif = "filtre_aktif" in v
-                a.anahtarlar = v["anahtarlar"].orEmpty().lines().map { it.trim() }.filter { it.isNotEmpty() }.take(50).toMutableList()
-                v["aralik"]?.toIntOrNull()?.let { a.aralik = it.coerceIn(30, 3600) }
-                val yp = v["yeni_pin"].orEmpty().trim()
-                if (yp.isNotEmpty()) { if (yp.length >= 4 && yp.all { it.isDigit() }) a.pin = yp else hatalar += "PIN en az 4 rakam olmalı" }
-                Depo.yaz(s, a)
-                Depo.log(s, "Ayarlar panelden kaydedildi")
-                if (hatalar.isNotEmpty())
-                    return yanit(k, 200, PanelHtml.ana(Depo.oku(s), s.ekranAcik(), Depo.sonKayitlar(s), "Kaydedildi, ama şunlar hatalı: " + PanelHtml.esc(hatalar.joinToString(", ")), "hata"))
-                return yanit(k, 303, konum = "/?k=1")
-            }
         }
         yanit(k, 303, konum = "/")
     }

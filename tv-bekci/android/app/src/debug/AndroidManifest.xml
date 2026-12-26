@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Yalnızca deneme derlemesi: ayar ekranı ADB'den açılıp görüntülenebilsin -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+    <application android:label="Bekçi Deneme" tools:replace="android:label">
+        <activity android:name=".AyarActivity" android:exported="true" tools:replace="android:exported" />
+    </application>
+</manifest>

@@ -12,6 +12,7 @@ class Telegram(private val v: Vpn) {
     private val bekleyen = ConcurrentHashMap<Long, String>()
     private val menu = listOf(
         listOf("📺 TV" to "tv", "⏻ TV'yi kapat" to "tvkapat"), listOf("＋30 dk izin" to "izin", "İzni bitir" to "izinbitir"),
+        listOf("🐞 Başlıklar" to "basliklar", "İzlenenler" to "izlenenler"),
         listOf("📊 VPN" to "durum", "🔗 Linkler" to "linkler", "🖥 Panel" to "panelurl"),
         listOf("👥 Kullanıcılar" to "kullanicilar", "➕ Ekle" to "ekle", "➖ Sil" to "sil"),
         listOf("▶️ Başlat" to "baslat", "⏹ Durdur" to "durdur", "🔄 Yeniden" to "yeniden"),

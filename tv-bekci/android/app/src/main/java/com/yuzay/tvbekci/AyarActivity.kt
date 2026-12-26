@@ -34,7 +34,7 @@ class AyarActivity : Activity() {
 
         // Hızlı işlemler
         kok.ekle(grup().apply {
-            ekle(dugme("⏻  TV'yi şimdi kapat", Renk.KOTU) {
+            ekle(dugme("TV'yi şimdi kapat", Renk.KOTU) {
                 val s = BekciServisi.calisan
                 if (s == null) Toast.makeText(context, "Bekçi kapalı — erişilebilirlik iznini aç", Toast.LENGTH_LONG).show()
                 else s.kapatSebep("TV'den elle kapatma")
@@ -100,10 +100,10 @@ class AyarActivity : Activity() {
         val aralikB = dugme("Kontrol sıklığı: ${aralikAd()}") {}
         aralikB.setOnClickListener {
             val adlar = Kurallar.ARALIKLAR.map { it.second }.toTypedArray()
-            AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert).setTitle("Kontrol sıklığı")
+            Pencere.ac(AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert).setTitle("Kontrol sıklığı")
                 .setSingleChoiceItems(adlar, Kurallar.ARALIKLAR.indexOfFirst { it.first == a.aralik }) { d, w ->
                     a.aralik = Kurallar.ARALIKLAR[w].first; aralikB.text = "Kontrol sıklığı: ${aralikAd()}"; degisti = true; d.dismiss()
-                }.show()
+                }.create())
         }
         kok.ekle(kart(yazi("Her satıra bir kelime. Büyük/küçük harf ve Türkçe karakter fark etmez.", 14f, Renk.SOLUK),
             kelimeler.also { it.layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) } },
@@ -175,38 +175,17 @@ class AyarActivity : Activity() {
             "Dışarıdan panel: ${if (!v.d.b("panel_public")) "kapalı" else if (v.panelAdres.isEmpty()) "bağlanıyor…" else "https://" + v.panelAdres}\n" +
             "Dışarıdan giriş parolası: ${v.d.s("panel_password")}\n\nVPN: ${if (v.d.b("acik")) "açık" else "kapalı"}" +
             (if (v.programlarVar) "" else "\nVPN bu cihazda çalışmaz (32 bit ARM gerekir).")
-        AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert).setTitle("VPN ve uzak erişim").setMessage(bilgi)
+        Pencere.ac(AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert).setTitle("VPN ve uzak erişim").setMessage(bilgi)
             .setPositiveButton(if (v.d.b("acik")) "VPN'i kapat" else "VPN'i aç") { _, _ ->
                 if (v.d.b("acik")) v.arka { v.kapat() } else if (v.programlarVar) v.arka { v.ac() }
             }
             .setNeutralButton(if (v.d.b("panel_public")) "Dış erişimi kapat" else "Dış erişimi aç") { _, _ -> val yeni = !v.d.b("panel_public"); v.arka { v.panelInternet(yeni) } }
-            .setNegativeButton("Geri", null).show()
+            .setNegativeButton("Geri", null).create())
     }
 
-    private fun pinDegistir() {
-        val p1 = pinGirdisi("Yeni PIN"); val p2 = pinGirdisi("Tekrar")
-        val d = AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert).setTitle("PIN'i değiştir")
-            .setView(dikey().apply { setPadding(dp(24), dp(8), dp(24), 0); ekle(p1); ekle(p2, ust = 10) })
-            .setPositiveButton("Kaydet", null).setNegativeButton("Vazgeç", null).create()
-        p1.id = android.view.View.generateViewId(); p2.id = android.view.View.generateViewId()
-        d.setOnShowListener {
-            val kaydetB = d.getButton(AlertDialog.BUTTON_POSITIVE)
-            p1.sonraki(p2); p2.bitince { kaydetB.requestFocus(); kaydetB.performClick() }
-            p1.requestFocus()
-            kaydetB.setOnClickListener {
-                val x = p1.text.toString()
-                when {
-                    x.length < 4 -> { p1.error = "En az 4 rakam"; p1.requestFocus() }
-                    x != p2.text.toString() -> { p2.text.clear(); p2.error = "Aynı değil"; p2.requestFocus() }
-                    else -> {
-                        val disk = Depo.oku(this); disk.pin = x; Depo.yaz(this, disk); a.pin = x
-                        Depo.log(this, "PIN değiştirildi"); d.dismiss()
-                        Toast.makeText(this, "PIN değişti", Toast.LENGTH_SHORT).show()
-                    }
-                }
-            }
-        }
-        d.show()
+    private fun pinDegistir() = pinBelirle {
+        a.pin = it
+        Toast.makeText(this, "PIN değişti", Toast.LENGTH_SHORT).show()
     }
 
     private fun kaydet() {
@@ -222,10 +201,10 @@ class AyarActivity : Activity() {
     @Deprecated("Activity API")
     override fun onBackPressed() {
         if (!degisti) return super.onBackPressed()
-        AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+        Pencere.ac(AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
             .setTitle("Kaydedilmemiş değişiklikler").setMessage("Çıkmadan önce kaydedilsin mi?")
             .setPositiveButton("Kaydet") { _, _ -> kaydet() }
             .setNegativeButton("Kaydetme") { _, _ -> degisti = false; finish() }
-            .setNeutralButton("Vazgeç", null).show()
+            .setNeutralButton("Vazgeç", null).create())
     }
 }

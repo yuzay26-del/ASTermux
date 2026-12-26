@@ -100,7 +100,7 @@ class MainActivity : Activity() {
 
         val butonlar = grup()
         if (!erisim) butonlar.ekle(dugme("Erişilebilirliği aç", Renk.KOTU) {
-            izinYardim("Erişilebilirlik", "Açılan listede “TV Bekçi”yi bul ve AÇ.\n\nListede yoksa veya gri ise: kurulum betiğini (Termux) çalıştır, izni kendisi verir.") {
+            izinYardim("Erişilebilirlik", "Açılan listede “TV Bekçi”yi bul ve AÇ.\n\nGri ise: Ayarlar → Uygulamalar → TV Bekçi bölümünden kısıtlanmış ayarlara izin ver, sonra tekrar dene.") {
                 ayarAc(Settings.ACTION_ACCESSIBILITY_SETTINGS)
             }
         }.apply { id = R.id.btn_erisim }, agirlik = 1f)
@@ -124,9 +124,9 @@ class MainActivity : Activity() {
     }
 
     private fun izinYardim(baslik: String, metin: String, git: () -> Unit) {
-        AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+        Pencere.ac(AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
             .setTitle(baslik).setMessage(metin)
-            .setPositiveButton("Ayarlara git") { _, _ -> git() }.setNegativeButton("Vazgeç", null).show()
+            .setPositiveButton("Ayarlara git") { _, _ -> git() }.setNegativeButton("Vazgeç", null).create())
     }
 
     private fun ilkKurulum() {
@@ -136,32 +136,17 @@ class MainActivity : Activity() {
         kok.removeAllViews()
         kok.gravity = Gravity.CENTER_HORIZONTAL
         kok.ekle(yazi("📺  TV Bekçi'ye hoş geldin", 30f, kalin = true).apply { gravity = Gravity.CENTER })
-        kok.ekle(yazi("Önce ayarları korumak için bir PIN belirle (en az 4 rakam).\nBu PIN'i çocuklara söyleme; telefon panelinde de bunu kullanacaksın.",
+        kok.ekle(yazi("Önce ayarları korumak için bir PIN belirle (4–8 rakam).\nBu PIN'i çocuklara söyleme; telefon panelinde de bunu kullanacaksın.",
             17f, Renk.SOLUK).apply { gravity = Gravity.CENTER }, ust = 12)
-        val p1 = pinGirdisi("Yeni PIN").apply { id = R.id.pin_yeni }
-        val p2 = pinGirdisi("PIN tekrar").apply { id = R.id.pin_tekrar }
-        val kutu = dikey().apply { ekle(p1); ekle(p2, ust = 12) }
-        val en = if (dar) -1 else dp(360)   // -1: ekran genişliği
-        kok.ekle(kutu, ust = 24, genislik = en)
-        val kaydet = dugme("PIN'i kaydet", Renk.ANA) {
-            val a = p1.text.toString(); val b = p2.text.toString()
-            when {
-                a.length < 4 -> { p1.error = "En az 4 rakam"; p1.requestFocus() }
-                a != b -> { p2.text.clear(); p2.error = "PIN'ler aynı değil"; p2.requestFocus() }
-                else -> {
-                    val ayar = Depo.oku(this); ayar.pin = a; Depo.yaz(this, ayar)
-                    Depo.log(this, "PIN belirlendi")
-                    kurulumda = false
-                    kok.gravity = Gravity.NO_GRAVITY
-                    h.removeCallbacks(yenile); h.post(yenile)
-                    Toast.makeText(this, "PIN kaydedildi. Şimdi Ayarlar'dan saatleri gir.", Toast.LENGTH_LONG).show()
-                }
+        val b = dugme("PIN belirle", Renk.ANA) {
+            pinBelirle {
+                kurulumda = false
+                kok.gravity = Gravity.NO_GRAVITY
+                h.removeCallbacks(yenile); yenile.run()
+                Toast.makeText(this, "PIN kaydedildi. Şimdi Ayarlar'dan saatleri kontrol et.", Toast.LENGTH_LONG).show()
             }
-        }.apply { id = R.id.btn_pin_kaydet }
-        kok.ekle(kaydet, ust = 16, genislik = en)
-        // Klavyede "İleri" -> ikinci kutu, "Bitti" -> kaydet (odak düğmeye taşınır, imleç yukarı kaçmaz)
-        p1.sonraki(p2)
-        p2.bitince { kaydet.requestFocus(); kaydet.performClick() }
-        p1.requestFocus()
+        }
+        kok.ekle(b, ust = 24, genislik = if (dar) -1 else dp(360))   // -1: ekran genişliği
+        b.requestFocus()
     }
 }

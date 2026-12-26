@@ -10,8 +10,8 @@ android {
         applicationId = "com.yuzay.tvbekci"
         minSdk = 28
         targetSdk = 34
-        versionCode = 3
-        versionName = "1.1.0"
+        versionCode = 6
+        versionName = "1.1.3"
         ndk { abiFilters += "armeabi-v7a" }   // TV stick 32 bit ARM
     }
     val imzaDosyasi = rootProject.file("imza/tvbekci.jks")
@@ -24,6 +24,8 @@ android {
         }
     }
     buildTypes {
+        // Menü denemesi için ayrı uygulama: kurulu olanın ayarlarına dokunmaz
+        debug { applicationIdSuffix = ".deneme" }
         release {
             isMinifyEnabled = false
             // imza/tvbekci.jks yoksa debug anahtarıyla imzalanır (TV'deki sürümün üstüne kurulamaz)
@@ -43,3 +45,6 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20160810")
 }
+
+// Deneme derlemesi küçük kalsın: VPN programları yalnızca asıl sürümde
+androidComponents { onVariants(selector().withBuildType("debug")) { it.packaging.jniLibs.excludes.add("**/*.so") } }

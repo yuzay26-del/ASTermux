@@ -7,17 +7,12 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.StateListDrawable
-import android.text.InputFilter
-import android.text.InputType
 import android.util.TypedValue
 import android.view.Gravity
-import android.view.KeyEvent
 import android.view.View
-import android.view.inputmethod.EditorInfo
 import android.widget.NumberPicker
 import android.view.ViewGroup
 import android.widget.Button
-import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 
@@ -55,13 +50,16 @@ fun Context.dugme(t: String, renk: Int = Renk.CIZGI, tik: () -> Unit) = Button(t
     isFocusable = true; odakBuyut(); setOnClickListener { tik() }
 }
 
+/** Büyüyen seçili düğmenin çerçevesi kenarda kesilmesin */
+fun <T : ViewGroup> T.tasabilir(): T { clipChildren = false; clipToPadding = false; return this }
+
 fun Context.kart(vararg cocuk: View) = LinearLayout(this).apply {
     orientation = LinearLayout.VERTICAL; background = zemin(Renk.KART, 16, 1)
     val yan = dp(if (dar) 12 else 20); setPadding(yan, dp(16), yan, dp(16)); cocuk.forEach { addView(it) }
-}
+}.tasabilir()
 
-fun Context.dikey(bosluk: Int = 12) = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; dividerPadding = dp(bosluk) }
-fun Context.yatay() = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+fun Context.dikey(bosluk: Int = 12) = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; dividerPadding = dp(bosluk) }.tasabilir()
+fun Context.yatay() = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }.tasabilir()
 
 /** Telefon gibi dar ekran mı? (TV: 960 dp) */
 val Context.dar get() = resources.configuration.screenWidthDp < 600
@@ -84,67 +82,10 @@ fun ViewGroup.ekle(v: View, ust: Int = 0, agirlik: Float = 0f, genislik: Int = V
     addView(v, lp); return v
 }
 
-fun Context.pinGirdisi(ipucu: String = "PIN") = EditText(this).apply {
-    hint = ipucu; setHintTextColor(Renk.SOLUK); setTextColor(Renk.YAZI); textSize = 22f; gravity = Gravity.CENTER
-    inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD
-    filters = arrayOf(InputFilter.LengthFilter(8)); background = odakZemin(Renk.BG, 1)
-    setPadding(dp(14), dp(12), dp(14), dp(12))
-}
-
 /** Kendi ekranlarımızdan biri önde mi? (Ayar yaparken TV'nin saat sınırıyla kapanmaması için) */
 object Ekranlar {
     @Volatile var onde = 0
         set(v) { field = v.coerceAtLeast(0) }
-}
-
-/** Klavyede "İleri": sonraki kutuya geç */
-fun EditText.sonraki(hedef: View) {
-    imeOptions = EditorInfo.IME_ACTION_NEXT or EditorInfo.IME_FLAG_NO_EXTRACT_UI
-    nextFocusDownId = hedef.id.takeIf { it != View.NO_ID } ?: nextFocusDownId
-    setOnEditorActionListener { _, eylem, olay ->
-        val enter = olay?.keyCode == KeyEvent.KEYCODE_ENTER && olay.action == KeyEvent.ACTION_DOWN
-        if (eylem == EditorInfo.IME_ACTION_NEXT || eylem == EditorInfo.IME_ACTION_DONE || enter) { hedef.requestFocus(); true } else false
-    }
-}
-
-/** Klavyede "Bitti": işlemi yap */
-fun EditText.bitince(is_: () -> Unit) {
-    imeOptions = EditorInfo.IME_ACTION_DONE or EditorInfo.IME_FLAG_NO_EXTRACT_UI
-    setOnEditorActionListener { _, eylem, olay ->
-        val enter = olay?.keyCode == KeyEvent.KEYCODE_ENTER && olay.action == KeyEvent.ACTION_DOWN
-        if (eylem == EditorInfo.IME_ACTION_DONE || eylem == EditorInfo.IME_ACTION_NEXT || enter) { is_(); true } else false
-    }
-}
-
-/** TV'de 5 yanlış PIN'den sonra 1 dk bekleme (çocuk deneme-yanılma yapamasın) */
-private var tvHata = 0
-private var tvKilitBitis = 0L
-
-/** PIN sor; doğruysa devam et */
-fun Activity.pinSor(baslik: String = "PIN gir", devam: () -> Unit) {
-    val a = Depo.oku(this)
-    val g = pinGirdisi()
-    val d = AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
-        .setTitle(baslik).setView(LinearLayout(this).apply { setPadding(dp(24), dp(8), dp(24), 0); addView(g, LinearLayout.LayoutParams(-1, -2)) })
-        .setPositiveButton("Tamam", null).setNegativeButton("Vazgeç", null).create()
-    d.setOnShowListener {
-        val tamam = d.getButton(AlertDialog.BUTTON_POSITIVE)
-        tamam.setOnClickListener {
-            val simdi = android.os.SystemClock.elapsedRealtime()
-            when {
-                tvKilitBitis > simdi -> { g.text.clear(); g.error = "Çok fazla yanlış deneme. ${(tvKilitBitis - simdi) / 1000 + 1} sn bekle." }
-                g.text.toString() == a.pin -> { tvHata = 0; d.dismiss(); devam() }
-                else -> {
-                    g.text.clear(); g.error = "PIN yanlış"; Depo.log(this, "TV'de yanlış PIN denemesi")
-                    if (++tvHata >= 5) { tvHata = 0; tvKilitBitis = simdi + 60_000; Depo.log(this, "TV'de PIN 1 dk kilitlendi") }
-                    g.requestFocus()
-                }
-            }
-        }
-        g.bitince { tamam.requestFocus(); tamam.performClick() }
-        g.requestFocus()
-    }
-    d.show()
 }
 
 /** Kumandayla kullanılabilen saat seçici (yukarı/aşağı: değer, sağ/sol: saat ↔ dakika) */
@@ -164,10 +105,10 @@ fun Activity.saatSecici(baslik: String, mevcut: String, varsayilan: Pair<Int, In
         orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; setPadding(dp(24), dp(12), dp(24), 0)
         addView(saat); addView(TextView(context).apply { text = ":"; textSize = 28f; setTextColor(Color.WHITE); setPadding(dp(16), 0, dp(16), 0) }); addView(dakika)
     }
-    AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+    Pencere.ac(AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
         .setTitle(baslik).setView(satir)
         .setPositiveButton("Tamam") { _, _ -> sec("%02d:%02d".format(saat.value, dakika.value * dkAdim)) }
         .setNeutralButton("Sınırı kaldır") { _, _ -> kaldir() }
         .setNegativeButton("Vazgeç", null)
-        .create().apply { setOnShowListener { saat.requestFocus() } }.show()
+        .create().apply { setOnShowListener { saat.requestFocus() } })
 }

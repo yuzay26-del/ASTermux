@@ -29,7 +29,7 @@ class BekciServisi : AccessibilityService(), Bekci {
 
     companion object {
         @Volatile var calisan: BekciServisi? = null
-        private const val TUR_MS = 30_000L
+        private const val TUR_MS = 10_000L
         private const val BEKLEME_MS = 20_000L
     }
 
@@ -45,6 +45,7 @@ class BekciServisi : AccessibilityService(), Bekci {
 
     private val tur = object : Runnable {
         override fun run() {
+            runCatching { ugur.tick() }.onFailure { Depo.log(this@BekciServisi,"Denetim: "+it.javaClass.simpleName) }
             runCatching { kontrol() }.onFailure { Depo.log(this@BekciServisi, "Hata: ${it.message}") }
             h.postDelayed(this, TUR_MS)
         }
@@ -79,7 +80,17 @@ class BekciServisi : AccessibilityService(), Bekci {
         }, "vpn-baslat").apply { isDaemon = true }.start()
     }
 
-    override fun onAccessibilityEvent(e: AccessibilityEvent?) {}
+    val ugur by lazy { UgurPanel(this) }
+    override fun onAccessibilityEvent(e: AccessibilityEvent?) {
+        if(e?.eventType==AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED)
+            e.packageName?.toString()?.let { ugur.window(it) }
+    }
+    fun medya()=oynayanlar().orEmpty()
+    fun medyaBaslik(c:MediaController)=baslik(c)
+    fun eveDon(pkg:String){
+        medya().filter { pkg.isEmpty() || it.packageName==pkg }.forEach { runCatching { it.transportControls.pause() } }
+        if(pkg.isNotEmpty())performGlobalAction(GLOBAL_ACTION_HOME)
+    }
     override fun onInterrupt() {}
 
     override fun onUnbind(intent: Intent?): Boolean { kapanis(); return super.onUnbind(intent) }
@@ -120,6 +131,9 @@ class BekciServisi : AccessibilityService(), Bekci {
         val a = Depo.oku(this); a.ekSureBitis = ""; Depo.yaz(this, a)
         Depo.log(this, "$kaynak ek süre iptal edildi"); return "Ek süre iptal edildi."
     }
+
+    /** PIN değişince/sıfırlanınca panele yeniden giriş istensin */
+    fun oturumlariKapat() { panel?.oturumlariKapat() }
 
     fun ekranAcik() = getSystemService(PowerManager::class.java).isInteractive
 
@@ -163,7 +177,7 @@ class BekciServisi : AccessibilityService(), Bekci {
     private fun yasakliOynayan(a: Ayar): String? {
         val liste = oynayanlar() ?: return null
         izinUyarildi = false
-        return Kurallar.eslesme(liste.map { baslik(it) }.filter { it.isNotBlank() }, a.anahtarlar)
+        return Kurallar.eslesme(liste.map { baslik(it) }.filter { it.isNotBlank() && ugur.eskiFiltre(it) }, a.anahtarlar)
     }
 
     fun medyaIzniVar(): Boolean = oynayanlar() != null
