@@ -63,7 +63,10 @@ Gece yarısından sonraki saatler ertesi günün "Açılabilir" saatine bağlıd
 ### Güncelleme
 Kurulum komutunu tekrar çalıştırman yeterli. Ayarlar korunur.
 
-> Kurulum komutu depodaki `apk/TVBekci.apk` dosyasını (1.0.1) kurar. 1.1.x APK'sı depoda yoktur; kaynaktan derlenir.
+> Kurulum komutu `apk/TVBekci.apk` dosyasını (1.0.1) kurar. Güncel sürüm `apk/TVBekci-1.1.3.apk` dosyasıdır; yalnızca 32 bit ARM (`armeabi-v7a`) cihazlara, bilgisayardan elle kurulur:
+> `adb connect <tv-ip>:5555`, ardından `adb install -r TVBekci-1.1.3.apk`
+>
+> SHA-256: `ed19d4fff6533498ef825bbf63458405469feb559b9a31631c506de9abd7d137`
 
 ---
 
@@ -107,6 +110,7 @@ Derlemeden önce `android/ikililer.sh` ile sing-box ve cloudflared alınır; olm
 ```
 android/         Uygulamanın kaynak kodu (Kotlin, ek kütüphane yok)
 apk/TVBekci.apk  Derlenmiş, imzalı uygulama (1.0.1)
+apk/TVBekci-1.1.3.apk  Güncel sürüm, VPN dahil (32 bit ARM)
 onizleme.js      Paneli TV olmadan örnek veriyle açar: node onizleme.js
 eski-sayfalar/   1.1.3 öncesi panel sayfalarının yedeği
 kur.sh           TV'ye kurulum / güncelleme betiği (Termux + ADB)
@@ -121,4 +125,13 @@ cd android && gradle assembleRelease
 > Not: İmza anahtarı (`android/imza/tvbekci.jks`) güvenlik nedeniyle bu depoda yok. Anahtar olmadan derlenen APK debug anahtarıyla imzalanır ve TV'deki sürümün üstüne kurulamaz; önce `adb uninstall com.yuzay.tvbekci` gerekir (ayarlar sıfırlanır).
 
 ## Lisans
-MIT
+TV Bekçi'nin kendi kodu: MIT
+
+1.1.3 APK'sı şu programları Termux paketlerinden değiştirmeden içerir:
+
+| Program | Sürüm | Lisans | Kaynak |
+|---|---|---|---|
+| sing-box | 1.14.4 | GPL-3.0 veya sonrası | https://github.com/SagerNet/sing-box |
+| cloudflared | 2026.11.2 | Apache-2.0 | https://github.com/cloudflare/cloudflared |
+
+Termux derleme tarifleri: https://github.com/termux/termux-packages
