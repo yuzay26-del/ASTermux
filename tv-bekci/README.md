@@ -5,7 +5,9 @@ Android TV / Google TV için **root gerektirmeyen** ebeveyn denetimi uygulaması
 - **Haftalık saatler:** Her gün için ayrı "açılabilir / kapanır" saati girilir, hafta sonu ayrı ayarlanabilir. Saat dışında TV açılırsa 20 saniye içinde uyku moduna geçer.
 - **İçerik filtresi:** YouTube, Netflix, Disney+ gibi uygulamalarda başlığında yasaklı kelime (ör. *Miraculous / Uğur Böceği*) geçen bir video **oynarken** video durdurulur ve TV uyutulur. Duraklatılmış videolar tetiklemez.
 - **TV'de kumandayla ayar:** Ayarlar ekranı PIN ile korunur. Saatler kumandayla seçilir.
-- **Telefondan panel:** Aynı Wi-Fi'deki telefonda `http://<tv-ip>:8090` adresi açılır. Panelde "Şimdi kapat", "+30 dk izin", haftalık saatler ve son olaylar bulunur.
+- **Telefondan panel:** Aynı Wi-Fi'deki telefonda `http://<tv-ip>:8090` adresi açılır. Bütün ayarlar tek sayfada, açılır gruplar halindedir.
+- **Bölüm sınırı ve uyku saati:** Seçilen başlıklar için izlenebilecek bölüm sayısı, gece için uyku ekranı ayarlanır.
+- **Evde / dışarıda:** Seçilen telefon ev ağında değilken belirlenen uygulamalar engellenebilir.
 - **Ayarlar kalıcıdır:** TV yeniden başlasa da korunur. Uygulama açılışta kendiliğinden çalışmaya başlar.
 
 ---
@@ -61,6 +63,8 @@ Gece yarısından sonraki saatler ertesi günün "Açılabilir" saatine bağlıd
 ### Güncelleme
 Kurulum komutunu tekrar çalıştırman yeterli. Ayarlar korunur.
 
+> Kurulum komutu depodaki `apk/TVBekci.apk` dosyasını (1.0.1) kurar. 1.1.x APK'sı depoda yoktur; kaynaktan derlenir.
+
 ---
 
 ## Ana ekran
@@ -80,13 +84,12 @@ Bir izin kapalıysa ana ekranda kırmızı veya sarı bir düğme çıkar. Düğ
 - İçerik filtresi Android'in medya oturumlarından oynayan videonun **başlığını** okur. Ekran görüntüsü almaz, bildirimlerini okumaz. Kontrol sıklığı ayarlardan seçilir (30 sn – 10 dk).
 - Kapatma sırasında önce video durdurulur, ana ekrana dönülür, sonra TV uyutulur. TV'nin kendisinin de kapanması için TV ayarlarında **HDMI-CEC** açık olmalıdır (Samsung: Anynet+, LG: SimpLink, Sony: Bravia Sync, Philips: EasyLink).
 
-## VPN ve uzak erişim (1.1.0)
+## VPN ve uzak erişim
 Eski `tvvpn` projesi uygulamanın içindedir; Termux gerekmez. İkisi de **kapalı** başlar, TV'de **Ayarlar → VPN ve uzak erişim**'den açılır.
 
-- **VPN:** sing-box (VLESS + WebSocket), Cloudflare tüneliyle dışarı açılır. Kullanıcılar ve QR kodları panelde **VPN** düğmesinin altındadır.
-- **Uzak panel:** Cloudflare adresinden açılır. İnternette PIN geçmez, TV'de gösterilen panel parolası sorulur. 5 yanlış denemede o adres 10 dakika engellenir.
-- **Telegram:** `/menu` ile TV'yi kapatma, ek süre ve VPN komutları. Yalnızca panelde eklenen Telegram kimlikleri kullanabilir.
-- **Eski ayarlar:** Termux'ta `tvvpn stop`, sonra panel → VPN → Ayarlar → **Eski tvvpn'den ayar al**.
+- **VPN:** sing-box (VLESS + WebSocket), Cloudflare tüneliyle dışarı açılır. Kullanıcılar, bağlantı linkleri ve QR kodları panelde **VPN kullanıcıları** grubundadır.
+- **Uzak panel:** Panelde **Dışarıdan erişim** grubundan da açılıp kapatılır; Cloudflare adresi kullanır. İnternette PIN geçmez, TV'de gösterilen panel parolası sorulur. 5 yanlış denemede o adres 10 dakika engellenir.
+- **Telegram:** `/menu` ile TV'yi kapatma, ek süre, başlık, uyku ve VPN komutları. Yalnızca panelde eklenen Telegram kimlikleri kullanabilir.
 
 Derlemeden önce `android/ikililer.sh` ile sing-box ve cloudflared alınır; olmadan da derlenir ama VPN çalışmaz. APK yalnızca 32 bit ARM (`armeabi-v7a`) cihazlara kurulur. APK dağıtılırsa sing-box'ın GPLv3 lisans koşulları geçerlidir.
 
@@ -103,7 +106,9 @@ Derlemeden önce `android/ikililer.sh` ile sing-box ve cloudflared alınır; olm
 ## Proje yapısı
 ```
 android/         Uygulamanın kaynak kodu (Kotlin, ek kütüphane yok)
-apk/TVBekci.apk  Derlenmiş, imzalı uygulama
+apk/TVBekci.apk  Derlenmiş, imzalı uygulama (1.0.1)
+onizleme.js      Paneli TV olmadan örnek veriyle açar: node onizleme.js
+eski-sayfalar/   1.1.3 öncesi panel sayfalarının yedeği
 kur.sh           TV'ye kurulum / güncelleme betiği (Termux + ADB)
 termux-surumu/   Eski, uygulamasız Termux sürümü (Android 9 öncesi cihazlar için)
 ```
