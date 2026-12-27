@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>TV Bekçi · VPN</title>
+<style>
+:root{--bg:#f5f5f7;--card:#fff;--tx:#1d1d1f;--mu:#6e6e73;--bd:rgba(0,0,0,.1);--ac:#2563eb;--ok:#16a34a;--bad:#dc2626;--warn:#d97706;--chip:rgba(0,0,0,.05);--r:14px}
+@supports (color:AccentColor){:root{--ac:AccentColor}}
+@media (prefers-color-scheme:dark){:root{--bg:#0f0f11;--card:#1b1b1f;--tx:#f2f2f4;--mu:#9a9aa2;--bd:rgba(255,255,255,.1);--chip:rgba(255,255,255,.07);--ok:#4ade80;--bad:#f87171;--warn:#fbbf24}}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:84px;accent-color:var(--ac)}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:14px 16px 10px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--bd)}
+header h1{font-size:18px;font-weight:600;margin:0;flex:1}
+main{max-width:720px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:var(--r);padding:14px 16px;margin-bottom:12px}
+.card h2{font-size:15px;font-weight:600;margin:0 0 10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.stat{background:var(--chip);border-radius:10px;padding:10px 12px}.stat b{display:block;font-size:17px;font-weight:600}.stat span{font-size:12px;color:var(--mu)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:var(--mu)}.on{background:var(--ok)}.off{background:var(--bad)}
+button,.btn{font:inherit;font-size:14px;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:10px;padding:9px 14px;cursor:pointer;min-height:40px}
+button:hover{border-color:var(--ac)}button:active{transform:scale(.98)}
+button.pri{background:var(--ac);border-color:var(--ac);color:#fff}button.dan{color:var(--bad)}
+button:disabled{opacity:.5}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+input,select{font:inherit;width:100%;padding:9px 12px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx);min-height:40px}
+label{display:block;font-size:13px;color:var(--mu);margin:10px 0 4px}
+.mono{font-family:ui-monospace,Consolas,monospace;font-size:12.5px;word-break:break-all}
+.host{font-size:16px;font-weight:600;word-break:break-all}
+.mu{color:var(--mu);font-size:13px}
+pre{background:var(--chip);border-radius:10px;padding:10px 12px;white-space:pre-wrap;word-break:break-word;font:12.5px/1.5 ui-monospace,Consolas,monospace;margin:10px 0 0;max-height:420px;overflow:auto}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--bd);padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:6}
+nav button{flex:1;border:0;background:none;font-size:11.5px;color:var(--mu);padding:4px 2px;min-height:48px;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav button svg{width:22px;height:22px}nav button.act{color:var(--ac)}
+.user{border-top:1px solid var(--bd);padding:12px 0}.user:first-of-type{border-top:0;padding-top:0}
+.qr{background:#fff;padding:10px;border-radius:10px;display:inline-block;margin-top:10px}
+.cmds{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.cmds button{text-align:left;display:flex;flex-direction:column;align-items:flex-start;gap:0;padding:10px 12px}
+.cmds button small{color:var(--mu);font-size:11.5px}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--chip);border-radius:20px;padding:4px 6px 4px 12px;margin:0 6px 6px 0;font-size:13px}
+.chip button{min-height:26px;padding:0 8px;border-radius:20px;font-size:13px}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9;max-width:90vw}
+.toast.show{opacity:1}
+.err{color:var(--bad);font-size:13px;margin-top:6px;min-height:1em}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0}
+.sw input{width:auto;min-height:0;transform:scale(1.3)}
+#login{max-width:360px;margin:12vh auto;padding:0 16px}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<div id="app" class="hide">
+<header><a class="btn" href="/" style="text-decoration:none">📺 TV</a><h1 id="title">Durum</h1><span class="mu" id="ver"></span></header>
+<main>
+  <section data-p="durum">
+    <div class="card">
+      <h2>Genel adres</h2>
+      <div class="host" id="host">—</div>
+      <div class="mu" id="hostsub"></div>
+      <div class="row" style="margin-top:10px">
+        <button onclick="copy(S.link_host)">Kopyala</button>
+        <button onclick="cmd('yeniurl')">Yeni adres al</button>
+        <button onclick="cmd('test')">Tünel testi</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Panelin dış adresi</h2>
+      <div class="host" id="phost">—</div>
+      <div class="mu">Bu adresle paneli her yerden, parolanızla açabilirsiniz.</div>
+      <div class="row" style="margin-top:10px"><button onclick="copy(S.panel_host?'https://'+S.panel_host:'')">Kopyala</button></div>
+    </div>
+    <div class="card">
+      <h2>Servisler</h2>
+      <div class="grid" id="svc"></div>
+      <div class="row" style="margin-top:12px">
+        <button class="pri" onclick="cmd('baslat')">Başlat</button>
+        <button onclick="cmd('yeniden')">Yeniden başlat</button>
+        <button class="dan" onclick="if(confirm('VPN ve tünel durdurulsun mu?'))cmd('durdur')">Durdur</button>
+      </div>
+    </div>
+    <div class="card"><h2>Sistem</h2><div class="grid" id="sys"></div></div>
+    <pre id="dout" class="hide"></pre>
+  </section>
+
+  <section data-p="kullanici" class="hide">
+    <div class="card">
+      <h2>Yeni kullanıcı</h2>
+      <form id="uf" class="row"><input id="un" placeholder="annemin-telefonu" maxlength="24" style="flex:1;min-width:160px"><button class="pri">Ekle</button></form>
+      <div class="err" id="uerr"></div>
+      <p class="mu" style="margin:6px 0 0">Bağlanmak için: Android'de Hiddify veya v2rayNG, iPhone'da Hiddify veya Streisand, Windows'ta Hiddify. Uygulamada QR'ı okutun ya da linki panodan içe aktarın.</p>
+    </div>
+    <div class="card"><h2>Kullanıcılar</h2><div id="ulist"></div></div>
+  </section>
+
+  <section data-p="komut" class="hide">
+    <div class="card">
+      <h2>Tüm komutlar</h2>
+      <p class="mu" style="margin-top:0">Telegram botundaki komutların aynısı. Ad veya ID isteyenler için önce kutuya yazın.</p>
+      <label for="carg">Komut değeri (ad, ID, tür…)</label><input id="carg" placeholder="ör. telefon, vpn, 123456789">
+      <div class="cmds" id="cmds" style="margin-top:12px"></div>
+      <pre id="cout" class="hide"></pre>
+    </div>
+    <div class="card">
+      <h2>Kayıtlar</h2>
+      <div class="row"><button onclick="logs('panel')">Panel</button><button onclick="logs('vpn')">VPN</button><button onclick="logs('tunel')">Tünel</button></div>
+      <pre id="lout" class="hide"></pre>
+    </div>
+  </section>
+
+  <section data-p="telegram" class="hide">
+    <div class="card">
+      <h2>Telegram botu</h2>
+      <div class="mu">Durum: <span id="tgst">—</span></div>
+      <label for="tgtok">Bot token (BotFather'dan alın)</label>
+      <input id="tgtok" type="password" autocomplete="off" placeholder="123456789:AA…">
+      <div class="mu" id="tgmask"></div>
+      <div class="err" id="tgerr"></div>
+      <div class="row"><button class="pri" onclick="saveTg()">Kaydet</button><button class="dan" onclick="clearTg()">Token'ı sil</button><button onclick="tgTest()">Test mesajı gönder</button></div>
+    </div>
+    <div class="card">
+      <h2>İzinli hesaplar</h2>
+      <p class="mu" style="margin-top:0">Bota yazın; size Telegram kimliğinizi söyler. O numarayı aşağıya ekleyin. Listedekiler TV'yi de yönetebilir.</p>
+      <div id="ids"></div>
+      <div class="row"><input id="newid" inputmode="numeric" placeholder="Telegram ID" style="flex:1;min-width:140px"><button onclick="addId()">Ekle</button></div>
+      <div class="err" id="iderr"></div>
+    </div>
+    <div class="card">
+      <h2>Bildirimler</h2>
+      <div class="sw"><span>Adres değişince Telegram'a yeni linkleri gönder</span><input type="checkbox" id="tgn" onchange="saveSet({tg_notify:this.checked})"></div>
+    </div>
+    <div class="card">
+      <h2>Bot komutları</h2>
+      <p class="mu" style="margin-top:0">Botta <span class="mono">/menu</span> butonlu menüyü açar. Buradan da çalıştırabilirsiniz:</p>
+      <div class="cmds" id="tgcmds"></div>
+      <pre id="tgout" class="hide"></pre>
+    </div>
+  </section>
+
+  <section data-p="ayar" class="hide">
+    <div class="card">
+      <h2>Sabit VPN adresi (ücretsiz)</h2>
+      <p class="mu" style="margin-top:0">Cloudflare hesabınızda değişmeyen bir <span class="mono">*.workers.dev</span> adresi kurulur; tünel adresi değişse de telefondaki profil çalışmaya devam eder. TV her şeyi kendisi kurar ve günceller.</p>
+      <ol class="mu" style="padding-left:18px;margin:0 0 8px">
+        <li>dash.cloudflare.com'da ücretsiz hesap açın (e-postanızı doğrulayın).</li>
+        <li>Sağ üst profil → <b>Profil</b> → <b>API Tokenları</b> → <b>Token Oluştur</b>.</li>
+        <li><b>"Edit Cloudflare Workers"</b> şablonunda <b>Şablonu kullan</b>'a basın.</li>
+        <li>Hesap kaynaklarında kendi hesabınızı, bölge kaynaklarında <b>Tüm bölgeler</b>'i seçin → Devam → Token oluştur.</li>
+        <li>Görünen token'ı kopyalayıp aşağıya yapıştırın ve kaydedin.</li>
+      </ol>
+      <label for="cfwt">Cloudflare API token</label>
+      <input id="cfwt" type="password" autocomplete="off" placeholder="Token'ı yapıştırın">
+      <div class="mu" id="cfwmask"></div>
+      <div class="sw"><span>Sabit adresi kullan</span><input type="checkbox" id="cfwon"></div>
+      <div class="mu">Durum: <span id="cfwst">—</span></div>
+      <div class="host" id="cfwhost" style="margin-top:6px"></div>
+      <div class="err" id="cfwerr"></div>
+      <div class="row"><button class="pri" onclick="saveCfw()">Kaydet ve kur</button><button onclick="cmd('sabitadres',null,'cfwout').then(loadSet)">Şimdi güncelle</button><button class="dan" onclick="if(confirm('Token silinsin ve sabit adres kapatılsın mı? Telefonlar hızlı tünel linkine geçmeli.'))saveSet({cfw_token_clear:true}).then(loadSet)">Token'ı sil</button></div>
+      <pre id="cfwout" class="hide"></pre>
+    </div>
+    <div class="card">
+      <h2>Cloudflare tüneli</h2>
+      <div class="sw"><span>Hızlı tünel (ücretsiz, hesapsız, adres değişebilir)</span><input type="radio" name="cfm" value="quick"></div>
+      <div class="sw"><span>Sabit adres (kendi Cloudflare hesabınız)</span><input type="radio" name="cfm" value="token"></div>
+      <div id="cftok">
+        <label for="cft">Tünel token'ı (Zero Trust → Networks → Tunnels)</label>
+        <input id="cft" type="password" autocomplete="off" placeholder="eyJh…">
+        <div class="mu" id="cftset"></div>
+        <label for="cfh">Genel ad (ör. vpn.alanadiniz.com)</label><input id="cfh" placeholder="vpn.alanadiniz.com">
+        <p class="mu">Cloudflare'de bu ad için servis olarak <span class="mono" id="svcurl">http://localhost:10809</span> girin.</p>
+      </div>
+      <div class="err" id="cferr"></div>
+      <div class="row"><button class="pri" onclick="saveCf()">Kaydet</button><button class="dan" onclick="saveSet({cf_token_clear:true,cf_mode:'quick'}).then(loadSet)">Token'ı sil</button></div>
+    </div>
+    <div class="card">
+      <h2>Panele dışarıdan erişim</h2>
+      <div class="sw"><span>Paneli Cloudflare üzerinden internete aç (parola korumalı)</span><input type="checkbox" id="ppub" onchange="saveSet({panel_public:this.checked}).then(function(){setTimeout(refresh,4000)})"></div>
+      <p class="mu" style="margin:4px 0 0">5 hatalı parola denemesinde o adres 10 dakika engellenir ve Telegram'a uyarı gider. Güçlü bir parola kullanın.</p>
+    </div>
+    <div class="card">
+      <h2>Dışarıdan giriş parolası</h2>
+      <p class="mu" style="margin-top:0">Ev ağında PIN, internetten girişte bu parola sorulur.</p>
+      <input id="npw" type="password" autocomplete="new-password" placeholder="En az 10 karakter">
+      <div class="err" id="pwerr"></div>
+      <div class="row"><button onclick="savePw()">Parolayı değiştir</button><button class="dan" onclick="logout()">Çıkış yap</button></div>
+    </div>
+    <div class="card">
+      <h2>Eski tvvpn'den ayar al</h2>
+      <p class="mu" style="margin-top:0">Termux'taki <span class="mono">~/.tvvpn/config.json</span> içeriğini yapıştırın. Kullanıcılar, Telegram botu ve sabit adres taşınır; telefonlardaki linkler değişmez. Önce eski sürümü <span class="mono">tvvpn stop</span> ile durdurun. Mevcut VPN ayarlarının üzerine yazılır.</p>
+      <textarea id="ice" rows="4" autocomplete="off" spellcheck="false" style="width:100%;font:12px monospace;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:10px;padding:9px"></textarea>
+      <div class="err" id="iceerr"></div>
+      <button onclick="iceAktar()">Ayarları al</button>
+    </div>
+    <div class="card"><h2>Bilgi</h2><div class="mu" id="info"></div></div>
+  </section>
+</main>
+<nav id="nav">
+  <button data-t="durum" class="act"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h4l3 8 4-16 3 8h4"/></svg>Durum</button>
+  <button data-t="kullanici"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M17 11a3 3 0 1 0 0-6M22 21c0-3-2-5-5-5"/></svg>Kullanıcılar</button>
+  <button data-t="komut"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 7l5 5-5 5M12 19h7"/></svg>Komutlar</button>
+  <button data-t="telegram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 4L3 11l6 2 2 6 3-4 5 4z"/></svg>Telegram</button>
+  <button data-t="ayar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Ayarlar</button>
+</nav>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+var S={host:""},SET={},CMDS=[],timer=null;
+var TITLES={durum:"Durum",kullanici:"Kullanıcılar",komut:"Komutlar",telegram:"Telegram",ayar:"Ayarlar"};
+function $(i){return document.getElementById(i)}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function toast(t){var e=$("toast");e.textContent=t;e.classList.add("show");clearTimeout(e._t);e._t=setTimeout(function(){e.classList.remove("show")},2600)}
+function api(path,opt){opt=opt||{};var h={"X-TV":"1"};if(opt.body){h["Content-Type"]="application/json";opt.body=JSON.stringify(opt.body)}
+  opt.headers=h;opt.credentials="same-origin";
+  return fetch(path,opt).then(function(r){return r.json().catch(function(){return{}}).then(function(j){
+    if(r.status===401){show(false);throw new Error("Giriş gerekli")}
+    if(!r.ok)throw new Error(j.error||("HTTP "+r.status));return j})})}
+function dur(s){s=s|0;var d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);return d?d+" gün "+h+" sa":h?h+" sa "+m+" dk":m+" dk"}
+function copy(t){if(!t){toast("Kopyalanacak bir şey yok");return}
+  (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){toast("Kopyalandı")},function(){
+    var a=document.createElement("textarea");a.value=t;document.body.appendChild(a);a.select();try{document.execCommand("copy");toast("Kopyalandı")}catch(e){prompt("Kopyalayın:",t)}a.remove()})}
+function show(auth){if(!auth){location.href="/";return}$("app").classList.remove("hide");
+  clearInterval(timer);refresh();loadCmds();timer=setInterval(function(){if(cur==="durum")refresh()},5000)}
+var cur="durum";
+function tab(t){cur=t;document.querySelectorAll("section").forEach(function(s){s.classList.toggle("hide",s.dataset.p!==t)});
+  document.querySelectorAll("nav button").forEach(function(b){b.classList.toggle("act",b.dataset.t===t)});
+  $("title").textContent=TITLES[t];
+  if(t==="durum")refresh();if(t==="kullanici")users();if(t==="telegram"||t==="ayar")loadSet()}
+$("nav").onclick=function(e){var b=e.target.closest("button");if(b)tab(b.dataset.t)};
+
+function logout(){location.href="/cikis"}
+
+function svcCard(name,i){return '<div class="stat"><span>'+name+'</span><b><i class="dot '+(i.running?"on":"off")+'"></i>'+(i.running?"Çalışıyor":"Durdu")+'</b><span>'+(i.running?dur(i.uptime)+(i.restarts?" · "+i.restarts+" yeniden başlama":""):"—")+'</span></div>'}
+function refresh(){api("/api/status").then(function(s){S=s;$("ver").textContent="v"+s.version;
+  $("host").textContent=s.link_host||"Adres bekleniyor…";
+  $("hostsub").textContent=s.cfw&&s.cfw.active?("Sabit adres (Cloudflare Worker) · iletilen tünel: "+(s.host||"bekleniyor")+(s.cfw.ok===false?" · UYARI: "+s.cfw.msg:"")):
+    s.host?((s.cf_mode==="token"?"Sabit adres":"Hızlı tünel, yeniden başlatmada değişir")+(s.url_since?" · "+dur(Date.now()/1000-s.url_since)+" önce alındı":"")):(s.tunnel.running?"Tünel bağlanıyor":"Tünel kapalı");
+  $("phost").textContent=!s.panel_public?"İnternete kapalı (Ayarlar'dan açılabilir)":s.panel_host?"https://"+s.panel_host:"Panel tüneli bağlanıyor…";
+  var tgOn=/^bağlı/.test(s.tg);
+  $("svc").innerHTML=svcCard("VPN (sing-box)",s.vpn)+svcCard("Tünel (cloudflared)",s.tunnel)+
+    '<div class="stat"><span>Telegram</span><b><i class="dot '+(tgOn?"on":"")+'"></i>'+(tgOn?"Bağlı":"Kapalı")+'</b><span>'+esc(s.tg)+'</span></div>'+
+    '<div class="stat"><span>Kullanıcı</span><b>'+s.users+'</b><span>'+(s.last_test?esc(s.last_test.msg):"Test yapılmadı")+'</span></div>'+
+    (!s.bins["sing-box"]||!s.bins.cloudflared?'<div class="stat"><span>Eksik program</span><b style="color:var(--bad)">'+(!s.bins["sing-box"]?"sing-box ":"")+(!s.bins.cloudflared?"cloudflared":"")+'</b><span>Bu cihaz desteklenmiyor</span></div>':"");
+  var y=s.sys||{};
+  $("sys").innerHTML='<div class="stat"><span>Boş RAM</span><b>'+(y.mem_free_mb||"?")+' MB</b><span>/ '+(y.mem_total_mb||"?")+' MB</span></div>'+
+    (y.load?'<div class="stat"><span>İşlemci yükü</span><b>'+esc(y.load[0])+'</b><span>'+(y.cores||"?")+' çekirdek</span></div>'
+      :'<div class="stat"><span>Panel açık</span><b>'+dur(s.panel_uptime)+'</b><span>'+(y.cores||"?")+' çekirdek</span></div>')+
+    '<div class="stat"><span>Boş disk</span><b>'+(y.disk_free_mb||"?")+' MB</b><span>/ '+(y.disk_total_mb||"?")+' MB</span></div>'+
+    '<div class="stat"><span>Cihaz açık</span><b>'+(y.uptime!=null?dur(y.uptime):"?")+'</b><span>Ağ: '+esc(y.lan||"")+'</span></div>';
+}).catch(function(){})}
+function out(id,t){var e=$(id);e.textContent=t;e.classList.remove("hide")}
+function cmd(c,arg,where){where=where||(cur==="komut"?"cout":cur==="telegram"?"tgout":"dout");out(where,"İşleniyor…");
+  return api("/api/cmd",{method:"POST",body:{cmd:c,arg:arg||""}}).then(function(j){out(where,j.text);refresh();if(cur==="kullanici")users()},function(e){out(where,e.message)})}
+
+function users(){api("/api/users").then(function(j){var h="";
+  j.users.forEach(function(u,i){h+='<div class="user"><div class="row" style="justify-content:space-between"><b>'+esc(u.name)+'</b><span class="mu">'+esc(u.created||"")+'</span></div>'+
+    (u.link?'<div class="mono mu" style="margin:6px 0">'+esc(u.link.slice(0,64))+'…</div><div class="row"><button data-copy="'+i+'">Linki kopyala</button><button data-qr="'+i+'">QR göster</button><button class="dan" data-del="'+esc(u.name)+'">Sil</button></div><div id="qr'+i+'"></div>'
+      :'<p class="mu">Adres hazır olunca link oluşacak.</p><button class="dan" data-del="'+esc(u.name)+'">Sil</button>')+'</div>'});
+  $("ulist").innerHTML=h||'<p class="mu">Henüz kullanıcı yok. Yukarıdan ekleyin.</p>';
+  $("ulist").onclick=function(e){var b=e.target.closest("button");if(!b)return;
+    if(b.dataset.copy)copy(j.users[b.dataset.copy].link);
+    if(b.dataset.qr){var box=$("qr"+b.dataset.qr);if(box.innerHTML){box.innerHTML="";return}
+      if(!window.QRCode){toast("QR kütüphanesi yüklenemedi, linki kopyalayın");return}
+      var d=document.createElement("div");d.className="qr";box.appendChild(d);new QRCode(d,{text:j.users[b.dataset.qr].link,width:240,height:240,correctLevel:QRCode.CorrectLevel.M})}
+    if(b.dataset.del&&confirm(b.dataset.del+" silinsin mi? Bu kişinin bağlantısı kesilir."))
+      api("/api/users?name="+encodeURIComponent(b.dataset.del),{method:"DELETE"}).then(function(){toast("Silindi");users()},function(er){toast(er.message)})}})}
+$("uf").onsubmit=function(e){e.preventDefault();$("uerr").textContent="";
+  api("/api/users",{method:"POST",body:{name:$("un").value}}).then(function(){$("un").value="";toast("Eklendi");users()},function(er){$("uerr").textContent=er.message})};
+
+function cmdButtons(target,outId){var h="";CMDS.forEach(function(c){h+='<button data-c="'+c.name+'" data-a="'+(c.arg?1:0)+'"><span>'+esc(c.desc)+'</span><small>/'+c.name+(c.arg?" &lt;"+esc(c.arg)+"&gt;":"")+'</small></button>'});
+  $(target).innerHTML=h;$(target).onclick=function(e){var b=e.target.closest("button");if(!b)return;var a="";
+    if(b.dataset.a==="1"){a=target==="cmds"?$("carg").value.trim():(prompt(b.querySelector("span").textContent+" — değer girin:")||"").trim();
+      if(!a&&b.dataset.c!=="log"&&b.dataset.c!=="bildirim"){out(outId,"Bu komut bir değer ister: "+b.querySelector("small").textContent);if(target==="cmds")$("carg").focus();return}}
+    if(b.dataset.c==="durdur"&&!confirm("VPN ve tünel durdurulsun mu?"))return;
+    cmd(b.dataset.c,a,outId)}}
+function loadCmds(){api("/api/commands").then(function(j){CMDS=j.commands;cmdButtons("cmds","cout");cmdButtons("tgcmds","tgout")})}
+function logs(t){api("/api/logs?t="+t).then(function(j){out("lout",j.lines.join("\n")||"Kayıt yok.");var e=$("lout");e.scrollTop=e.scrollHeight})}
+
+function saveSet(b){return api("/api/settings",{method:"POST",body:b}).then(function(j){toast("Kaydedildi");return j})}
+function loadSet(){api("/api/settings").then(function(s){SET=s;$("tgst").textContent=s.tg_state;
+  $("tgmask").textContent=s.tg_set?"Kayıtlı token: "+s.tg_token_mask:"Token girilmedi; bot kapalı.";
+  $("tgn").checked=s.tg_notify;$("ppub").checked=s.panel_public;
+  $("cfwon").checked=s.cfw_enabled;$("cfwmask").textContent=s.cfw_token_set?"Kayıtlı token: "+s.cfw_token_mask:"Token girilmedi.";
+  $("cfwst").textContent=(s.cfw_msg||"—")+(s.cfw_at?" ("+s.cfw_at+")":"");$("cfwst").style.color=s.cfw_ok===false?"var(--bad)":s.cfw_ok?"var(--ok)":"";
+  $("cfwhost").textContent=s.cfw_enabled&&s.cfw_host?s.cfw_host:"";
+  if(s.cfw_msg==="kuruluyor…")setTimeout(function(){if(cur==="ayar")loadSet()},3000);
+  $("ids").innerHTML=s.tg_allowed.length?s.tg_allowed.map(function(i){return '<span class="chip">'+i+'<button data-id="'+i+'" aria-label="Kaldır">×</button></span>'}).join(""):'<p class="mu">Liste boş.</p>';
+  document.querySelectorAll('input[name=cfm]').forEach(function(r){r.checked=r.value===s.cf_mode});
+  $("cftok").classList.toggle("hide",s.cf_mode!=="token");
+  $("cftset").textContent=s.cf_token_set?"Token kayıtlı.":"Token girilmedi.";$("cfh").value=s.cf_hostname||"";
+  $("svcurl").textContent="http://localhost:"+s.vless_port;$("info").innerHTML="WebSocket yolu: <span class='mono'>"+esc(s.ws_path)+"</span><br>Panel portu: "+s.panel_port+"<br>VPN portu (cihaz içi): "+s.vless_port+""})}
+$("ids").onclick=function(e){var b=e.target.closest("button[data-id]");if(!b)return;
+  saveSet({tg_allowed:SET.tg_allowed.filter(function(x){return String(x)!==b.dataset.id})}).then(loadSet)};
+function addId(){var v=$("newid").value.trim();$("iderr").textContent="";if(!/^-?\d+$/.test(v)){$("iderr").textContent="Sayısal bir Telegram ID girin";return}
+  saveSet({tg_allowed:SET.tg_allowed.concat([v])}).then(function(){$("newid").value="";loadSet()},function(e){$("iderr").textContent=e.message})}
+function saveTg(){var t=$("tgtok").value.trim();$("tgerr").textContent="";if(!t){$("tgerr").textContent="Token girin";return}
+  saveSet({tg_token:t}).then(function(){$("tgtok").value="";toast("Kaydedildi, bot bağlanıyor…");setTimeout(loadSet,4000);loadSet()},function(e){$("tgerr").textContent=e.message})}
+function clearTg(){if(confirm("Telegram token silinsin mi? Bot kapanır."))saveSet({tg_token_clear:true}).then(loadSet)}
+function tgTest(){$("tgerr").textContent="";api("/api/tg/test",{method:"POST"}).then(function(){toast("Test mesajı gönderildi")},function(e){$("tgerr").textContent=e.message})}
+document.querySelectorAll('input[name=cfm]').forEach(function(r){r.onchange=function(){$("cftok").classList.toggle("hide",r.value!=="token"||!r.checked)}});
+function saveCf(){var m=document.querySelector('input[name=cfm]:checked').value,b={cf_mode:m};$("cferr").textContent="";
+  if(m==="token"){var t=$("cft").value.trim(),h=$("cfh").value.trim();if(!t&&!SET.cf_token_set){$("cferr").textContent="Tünel token'ı girin";return}
+    if(!h){$("cferr").textContent="Genel adı girin";return}if(t)b.cf_token=t;b.cf_hostname=h}
+  saveSet(b).then(function(){$("cft").value="";loadSet()},function(e){$("cferr").textContent=e.message})}
+function saveCfw(){var t=$("cfwt").value.trim(),b={cfw_enabled:$("cfwon").checked||!!t};$("cfwerr").textContent="";
+  if(!t&&!SET.cfw_token_set){$("cfwerr").textContent="Önce Cloudflare API token'ını yapıştırın";return}
+  if(t)b.cfw_token=t;
+  saveSet(b).then(function(){$("cfwt").value="";toast("Kuruluyor… 10-20 sn sürebilir");loadSet()},function(e){$("cfwerr").textContent=e.message})}
+function iceAktar(){var j;$("iceerr").textContent="";try{j=JSON.parse($("ice").value)}catch(e){$("iceerr").textContent="Metin geçerli bir config.json değil";return}
+  if(!confirm("Mevcut VPN ayarlarının üzerine yazılsın mı?"))return;
+  api("/api/ice-aktar",{method:"POST",body:{config:j}}).then(function(r){$("ice").value="";toast(r.text);loadSet()},function(e){$("iceerr").textContent=e.message})}
+function savePw(){var p=$("npw").value;$("pwerr").textContent="";if(p.length<10){$("pwerr").textContent="En az 10 karakter";return}
+  saveSet({panel_password:p}).then(function(){$("npw").value=""},function(e){$("pwerr").textContent=e.message})}
+
+api("/api/me").then(function(j){show(j.auth)}).catch(function(){show(false)});
+</script>
+</body>
+</html>

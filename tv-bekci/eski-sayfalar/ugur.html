@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14161c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Uğur Böceği Bekçisi</title>
+
+<style>
+:root{--bg:#14161c;--kart:#1d2029;--kenar:#2b2f3b;--yazi:#e8e9ee;--soluk:#9096a6;--ana:#e5484d;--yesil:#30a46c;--mavi:#3e8ef7;--sari:#f5a524}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--yazi);padding-bottom:env(safe-area-inset-bottom)}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:14px 16px 0;border-bottom:1px solid var(--kenar)}
+h1{font-size:18px;margin:0 0 10px;display:flex;align-items:center;gap:8px}
+h1 small{color:var(--soluk);font-weight:400;font-size:12px}
+nav{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+nav button{flex:0 0 auto;background:none;border:0;color:var(--soluk);padding:9px 12px;font:inherit;border-bottom:2px solid transparent;cursor:pointer}
+nav button.akt{color:var(--yazi);border-color:var(--ana)}
+main{padding:14px 16px;max-width:640px;margin:0 auto}
+.kart{background:var(--kart);border:1px solid var(--kenar);border-radius:14px;padding:14px;margin-bottom:12px}
+.kart h2{font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--soluk);margin:0 0 10px}
+.buyuk{font-size:22px;font-weight:600}
+.satir{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--kenar)}
+.satir:first-of-type{border-top:0}
+.satir .ad{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.soluk{color:var(--soluk);font-size:13px}
+button.d,.d{background:var(--kenar);color:var(--yazi);border:0;border-radius:10px;padding:9px 13px;font:inherit;cursor:pointer}
+.d.ana{background:var(--ana)}.d.yesil{background:var(--yesil)}.d.mavi{background:var(--mavi)}
+.d.kucuk{padding:6px 10px;font-size:13px}
+.d:disabled{opacity:.5}
+.grup{display:flex;gap:6px;flex-wrap:wrap}
+.secim{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.secim button{background:var(--kenar);border:2px solid transparent;color:var(--yazi);border-radius:10px;padding:10px 4px;font:inherit;cursor:pointer}
+.secim button.akt{border-color:var(--mavi);background:#21304a}
+input,select{width:100%;background:#11131a;border:1px solid var(--kenar);color:var(--yazi);border-radius:10px;padding:10px 12px;font:inherit}
+label{display:block;font-size:13px;color:var(--soluk);margin:10px 0 4px}
+.ekle{display:flex;gap:8px}
+.ekle input{flex:1}
+.anahtar{width:44px;height:26px;border-radius:13px;background:var(--kenar);position:relative;border:0;cursor:pointer;flex:0 0 auto}
+.anahtar::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.15s}
+.anahtar.acik{background:var(--yesil)}.anahtar.acik::after{left:21px}
+.rozet{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;background:var(--kenar)}
+.rozet.k{background:#3b1a1c;color:#ff8f93}.rozet.y{background:#173a29;color:#6fdca5}.rozet.s{background:#3d2e10;color:#f5c66b}
+pre{white-space:pre-wrap;word-break:break-word;font-size:12px;margin:0;color:#c8cbd5}
+#giris{max-width:380px;margin:12vh auto;padding:0 16px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#000c;padding:10px 16px;border-radius:10px;opacity:0;transition:.2s;pointer-events:none;z-index:9}
+#toast.g{opacity:1}
+.gizli{display:none!important}
+code{background:#11131a;padding:2px 6px;border-radius:6px;font-size:13px;word-break:break-all}
+#baslikListe .satir{flex-wrap:wrap} .ad{overflow-wrap:anywhere} #baslikListe .ad{min-width:65%}</style>
+</head>
+<body>
+<div id="uygulama" class="gizli">
+<header>
+  <a style="float:right;color:inherit;padding:8px" href="/">← TV Bekçi</a><h1>🐞 Bekçi <small id="surum"></small></h1>
+  <nav id="sekmeler">
+    <button data-s="durum" class="akt">Durum</button>
+    <button data-s="basliklar">Başlıklar</button>
+    <button data-s="uygulamalar">Uygulamalar</button>
+    <button data-s="izlenenler">İzlenenler</button>
+    <button data-s="uyku">🌙 Uyku</button>
+    <button data-s="gunluk">Günlük</button>
+    <button data-s="ayarlar">Ayarlar</button>
+  </nav>
+</header>
+<main>
+  <section id="s-durum">
+    <div class="kart">
+      <h2>Konum</h2>
+      <div class="buyuk" id="konum">…</div>
+      <div class="soluk" id="telefonBilgi"></div>
+      <label>Mod</label>
+      <div class="secim" id="modlar">
+        <button data-m="evde">🏠 Evde</button>
+        <button data-m="otomatik">🤖 Otomatik</button>
+        <button data-m="disarida">🚶 Dışarıda</button>
+      </div>
+    </div>
+    <div class="kart">
+      <h2>Engellenen uygulamalar</h2>
+      <div id="askidaki" class="soluk">—</div>
+    </div>
+    <div class="kart">
+      <h2>Başlık denetimi</h2>
+      <div id="denetim"></div>
+      <div class="grup" style="margin-top:10px">
+        <button class="d kucuk" onclick="duraklat(15)">⏸ 15 dk</button>
+        <button class="d kucuk" onclick="duraklat(30)">⏸ 30 dk</button>
+        <button class="d kucuk" onclick="duraklat(60)">⏸ 1 sa</button>
+        <button class="d kucuk yesil" onclick="duraklat(0)">▶️ Devam</button>
+      </div>
+    </div>
+    <div class="kart">
+      <h2>Şu an oynayan</h2>
+      <div id="oynayan" class="soluk">—</div>
+      <h2 style="margin-top:14px">Son engel</h2>
+      <div id="sonTespit" class="soluk">—</div>
+    </div>
+    <div class="kart soluk" id="sistem"></div>
+  </section>
+
+  <section id="s-basliklar" class="gizli">
+    <div class="kart">
+      <h2>Başlık ekle</h2>
+      <div class="ekle">
+        <input id="yeniBaslik" placeholder="ör. Pepe" maxlength="80" enterkeyhint="done">
+        <button class="d yesil" onclick="baslikEkle()">Ekle</button>
+      </div>
+      <p class="soluk">Büyük/küçük harf ve Türkçe karakter fark etmez; başlığın içinde geçmesi yeter.
+      🔢 = aynı bölüm 7 gün içinde kaç kez izlenebilir (0 = hiç). Bölüm kaldığı yerden devam ettikçe aynı izleme sayılır;
+      başa sarılır ya da yeniden açılırsa yeni izleme sayılır.</p>
+    </div>
+    <div class="kart"><h2>Liste</h2><div id="baslikListe"></div></div>
+  </section>
+
+  <section id="s-uygulamalar" class="gizli">
+    <div class="kart">
+      <h2>Hesap uygulamaları</h2>
+      <p class="soluk">Dışarıda modunda seçili uygulamalar açılınca ana ekrana dönülür.</p>
+      <div id="uygListe">Yükleniyor…</div>
+    </div>
+  </section>
+
+  <section id="s-izlenenler" class="gizli">
+    <div class="kart">
+      <h2>Son 7 günde izlenen yasaklı bölümler</h2>
+      <div id="izListe" class="soluk">Yükleniyor…</div>
+      <div class="grup" style="margin-top:12px">
+        <button class="d kucuk" onclick="izlenenler()">🔄 Yenile</button>
+        <button class="d kucuk ana" onclick="izSifirla()">🗑 Tüm kayıtları sil</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="s-uyku" class="gizli">
+    <div class="kart">
+      <h2>Uyku saati</h2>
+      <div id="uykuDurum" class="buyuk">…</div>
+      <div id="uykuEk" class="soluk"></div>
+      <div class="satir" style="margin-top:8px"><span class="ad">Her gün otomatik</span><button class="anahtar" id="u-aktif" onclick="uykuDegis('aktif',this)"></button></div>
+      <div class="grup" style="margin-top:10px">
+        <button class="d mavi" onclick="uykuIslem('simdi')">🌙 Şimdi başlat</button>
+        <button class="d ana" onclick="uykuIslem('atla')">☀️ Bu geceyi bitir</button>
+      </div>
+    </div>
+    <div class="kart">
+      <h2>Saatler</h2>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <div><label>🕗 Başlangıç (akşam)</label><div style="display:flex;gap:4px;align-items:center"><select id="u-bas-s" onchange="uykuKaydet()"><option value="00">00</option><option value="01">01</option><option value="02">02</option><option value="03">03</option><option value="04">04</option><option value="05">05</option><option value="06">06</option><option value="07">07</option><option value="08">08</option><option value="09">09</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option></select>:<select id="u-bas-d" onchange="uykuKaydet()"><option value="00">00</option><option value="05">05</option><option value="10">10</option><option value="15">15</option><option value="20">20</option><option value="25">25</option><option value="30">30</option><option value="35">35</option><option value="40">40</option><option value="45">45</option><option value="50">50</option><option value="55">55</option></select></div></div>
+        <div><label>🌅 Bitiş (sabah)</label><div style="display:flex;gap:4px;align-items:center"><select id="u-bit-s" onchange="uykuKaydet()"><option value="00">00</option><option value="01">01</option><option value="02">02</option><option value="03">03</option><option value="04">04</option><option value="05">05</option><option value="06">06</option><option value="07">07</option><option value="08">08</option><option value="09">09</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option></select>:<select id="u-bit-d" onchange="uykuKaydet()"><option value="00">00</option><option value="05">05</option><option value="10">10</option><option value="15">15</option><option value="20">20</option><option value="25">25</option><option value="30">30</option><option value="35">35</option><option value="40">40</option><option value="45">45</option><option value="50">50</option><option value="55">55</option></select></div></div>
+      </div>
+      <div id="uykuUyari" class="soluk" style="color:#f0b429;margin-top:6px"></div>
+      <label>Ekranda yazacaklar</label>
+      <input id="u-baslik" maxlength="80" placeholder="Uyku saati" onchange="uykuKaydet()">
+      <input id="u-mesaj" maxlength="80" placeholder="İyi geceler, tatlı rüyalar" style="margin-top:8px" onchange="uykuKaydet()">
+      <div class="satir" style="margin-top:8px"><span class="ad">🔒 Israr<br><span class="soluk">Kumandayla çıkılırsa ekran 10 sn içinde geri açılır</span></span><button class="anahtar" id="u-israr" onclick="uykuDegis('israr',this)"></button></div>
+      <label>📺 TV'yi kapat</label>
+      <select id="u-kapat" onchange="uykuKaydet()">
+        <option value="0">Hayır, uyku ekranı açık kalsın</option>
+        <option value="15">15 dk sonra</option><option value="30">30 dk sonra</option>
+        <option value="60">1 saat sonra</option><option value="120">2 saat sonra</option>
+      </select>
+      <p class="soluk">Değişiklikler anında kaydedilir.</p>
+    </div>
+  </section>
+
+  <section id="s-gunluk" class="gizli">
+    <div class="kart"><div class="grup" style="margin-bottom:10px"><button class="d kucuk" onclick="gunluk()">🔄 Yenile</button></div><pre id="log"></pre></div>
+  </section>
+
+  <section id="s-ayarlar" class="gizli">
+    <div class="kart">
+      <h2>Telefon</h2><p>Otomatik mod yerel IPv4 erişimini kontrol eder. Uyuyan telefon yanıt vermeyebilir.</p>
+      <label>IPv4</label><input id="a-ip">
+      <label>Kaç dakika görülmezse "evde değil" sayılsın</label><input id="a-bekleme" type="number" min="1" max="240">
+      <label>Denetim aralığı (sn)</label><input id="a-aralik" type="number" min="10" max="600">
+      <label>Yeni başlıklar için varsayılan izin sayısı (aynı bölüm, 0–99)</label><input id="a-limit" type="number" min="0" max="99">
+      <div class="grup" style="margin-top:12px">
+        <button class="d mavi" onclick="ayarKaydet()">Kaydet</button>
+        <button class="d" onclick="telefonTest()">📡 Telefonu test et</button>
+      </div>
+      <p id="testSonuc" class="soluk"></p>
+    </div>
+    <div class="kart">
+      <h2>Telegram</h2>
+      <div class="satir" style="margin-top:8px"><span class="ad">Bildirimler</span><button class="anahtar" id="a-bil" onclick="ac_kapa('tg_bildirim',this)"></button></div>
+    </div>
+    <div class="kart">
+      <a style="color:inherit" href="/vpn">Telegram ve uzak erişim ayarları</a>
+    </div>
+  </section>
+</main>
+</div>
+<div id="toast"></div>
+
+<script>
+const TG=null;
+let D = null;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function toast(m){const t=$("toast");t.textContent=m;t.classList.add("g");clearTimeout(t._z);t._z=setTimeout(()=>t.classList.remove("g"),2200);
+  if(TG&&TG.HapticFeedback)TG.HapticFeedback.notificationOccurred("success");}
+
+async function api(yol, yontem="GET", govde){
+  const h={"Content-Type":"application/json"};
+  h["X-TV"]="1";
+  const r=await fetch("/ugur"+yol,{method:yontem,headers:h,body:govde?JSON.stringify(govde):undefined});
+  if(r.status===401){location.replace("/");throw Error("Oturum bitti")}
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok) { toast(j.hata||j.mesaj||("Hata "+r.status)); throw new Error(r.status); }
+  return j;
+}
+
+function sure(sn){sn=Math.max(0,Math.floor(sn));if(sn<60)return sn+" sn";if(sn<3600)return Math.floor(sn/60)+" dk";if(sn<86400)return Math.floor(sn/3600)+" sa "+Math.floor(sn%3600/60)+" dk";return Math.floor(sn/86400)+" gün";}
+const simdi=()=>Date.now()/1000;
+
+// ------------------------------------------------ sekmeler
+document.querySelectorAll("#sekmeler button").forEach(b=>b.onclick=()=>sekme(b.dataset.s));
+function sekme(s){
+  document.querySelectorAll("#sekmeler button").forEach(b=>b.classList.toggle("akt",b.dataset.s===s));
+  document.querySelectorAll("main section").forEach(x=>x.classList.toggle("gizli",x.id!=="s-"+s));
+  ({durum:yenile,basliklar:basliklar,uygulamalar:uygulamalar,gunluk:gunluk,ayarlar:ayarlar,izlenenler:izlenenler,uyku:uyku})[s]();
+}
+
+// ------------------------------------------------ durum
+async function yenile(){
+  D=await api("/api/durum");
+  $("surum").textContent="v"+D.surum;
+  $("konum").innerHTML=D.evde?"🏠 Evde":"🚶 Evde değil";
+  $("telefonBilgi").textContent = D.mod==="otomatik"
+     ? "Telefon "+sure(simdi()-D.telefon.son_gorulme)+" önce görüldü ("+(D.telefon.kaynak||"—")+") · "+D.telefon.bekleme_dk+" dk görülmezse kilitlenir"
+     : "Elle ayarlandı";
+  document.querySelectorAll("#modlar button").forEach(b=>b.classList.toggle("akt",b.dataset.m===D.mod));
+  $("askidaki").innerHTML = D.askidaki.length ? D.askidaki.map(a=>'<span class="rozet k">🔒 '+esc(a.ad)+'</span>').join(" ") : "Yok — tüm uygulamalar açık";
+  $("denetim").innerHTML = !D.filtre ? "TV Bekçi içerik filtresi kapalı" : D.duraklat_bitis ? '<span class="rozet s">⏸ Duraklatıldı · '+sure(D.duraklat_bitis-simdi())+' kaldı</span>'
+     : '<span class="rozet y">● Etkin</span> <span class="soluk">'+D.baslik_sayisi+' başlık izleniyor</span>';
+  $("oynayan").innerHTML = D.oynayan.length ? D.oynayan.map(o=>"▶️ <b>"+esc(o.ad)+"</b> — "+esc(o.baslik)).join("<br>") : "Oynayan bir şey yok";
+  const t=D.son_tespit;
+  $("sonTespit").innerHTML = t ? sure(simdi()-t.zaman)+" önce · <b>"+esc(t.baslik)+"</b><br>kural: "+esc(t.kural)+" · "+(t.eylem==="uyku"?"😴 TV uyutuldu":"🛑 kapatıldı") : "—";
+  $("sistem").textContent="TV Bekçi · Son kontrol "+sure(simdi()-D.son_dongu)+" önce";
+}
+document.querySelectorAll("#modlar button").forEach(b=>b.onclick=async()=>{await api("/api/mod","POST",{mod:b.dataset.m});toast("Mod: "+b.textContent);setTimeout(yenile,800);});
+async function duraklat(dk){await api("/api/duraklat","POST",{dk});toast(dk?dk+" dk duraklatıldı":"Denetim devam ediyor");yenile();}
+
+// ------------------------------------------------ başlıklar
+async function basliklar(){
+  const l=await api("/api/basliklar");
+  $("baslikListe").innerHTML = l.length ? l.map(b=>`
+   <div class="satir">
+     <button class="anahtar ${b.aktif?"acik":""}" onclick="bGuncelle('${b.id}',{aktif:${!b.aktif}})" title="Aç/kapat"></button>
+     <span class="ad">${esc(b.metin)}</span>
+     <select style="width:auto" title="Aynı bölüm kaç kez izlenebilir" onchange="bGuncelle('${b.id}',{limit:+this.value})">
+       ${[0,1,2,3,4,5,6,7,8,9,10,15,20,30,50,99].concat([b.limit??1]).filter((x,i,a)=>a.indexOf(x)===i).sort((x,y)=>x-y).map(n=>`<option value="${n}" ${n===(b.limit??1)?"selected":""}>${n===0?"🚫 0":"🔢 "+n}</option>`).join("")}
+     </select>
+     <select style="width:auto" onchange="bGuncelle('${b.id}',{eylem:this.value})">
+       <option value="kapat" ${b.eylem!=="uyku"?"selected":""}>🛑 Kapat</option>
+       <option value="uyku" ${b.eylem==="uyku"?"selected":""}>😴 Uyut</option>
+     </select>
+     <button class="d kucuk" onclick="bSil('${b.id}','Bu başlık')">🗑</button>
+   </div>`).join("") : '<p class="soluk">Liste boş</p>';
+}
+async function baslikEkle(){const i=$("yeniBaslik");const m=i.value.trim();if(!m)return;const r=await api("/api/basliklar","POST",{metin:m});i.value="";toast(r.mesaj);basliklar();}
+$("yeniBaslik").addEventListener("keydown",e=>{if(e.key==="Enter")baslikEkle()});
+async function bGuncelle(id,v){await api("/api/basliklar/"+id,"POST",v);basliklar();}
+async function bSil(id,ad){
+  const sor = TG ? new Promise(r=>TG.showConfirm(ad+" silinsin mi?",r)) : Promise.resolve(confirm(ad+" silinsin mi?"));
+  if(!(await sor))return; await api("/api/basliklar/"+id,"DELETE"); toast("Silindi"); basliklar();
+}
+
+// ------------------------------------------------ uygulamalar
+async function uygulamalar(){
+  const l=await api("/api/uygulamalar");
+  $("uygListe").innerHTML=l.map(u=>`
+   <div class="satir">
+     <span class="ad">${esc(u.ad)} ${u.askida?'<span class="rozet k">🔒 engelli</span>':""}<br><span class="soluk">${esc(u.pkg)}</span></span>
+     <button class="anahtar ${u.secili?"acik":""}" onclick="uDegistir('${u.pkg}',${!u.secili})"></button>
+   </div>`).join("");
+}
+async function uDegistir(pkg,secili){await api("/api/uygulamalar","POST",{pkg,secili});toast(secili?"Listeye eklendi":"Listeden çıkarıldı");setTimeout(uygulamalar,700);}
+
+// ------------------------------------------------ izlenenler
+async function izlenenler(){
+  const r=await api("/api/izlenenler");
+  $("izListe").innerHTML = r.liste.length ? r.liste.map(z=>{
+    const dolu = z.limit!==null && z.sayi>=z.limit;
+    return `<div class="satir">
+      <span class="ad">${dolu?"🔴":"🟢"} ${esc(z.baslik)}<br><span class="soluk">${esc(z.kural)} · <b>${z.sayi}/${z.limit??"?"}</b> · son ${sure(simdi()-z.son)} önce</span></span>
+      <button class="d kucuk ${dolu?"yesil":""}" onclick="hakVer('${z.id}')">♻️ +1 hak</button>
+    </div>`;}).join("") : "Son "+r.gun+" günde izlenen yasaklı bölüm yok.";
+}
+async function hakVer(id){await api("/api/izlenenler/hak","POST",{id});toast("1 hak daha verildi");izlenenler();}
+async function izSifirla(){if(!confirm("Tüm izleme kayıtları silinsin mi? Bütün bölümler yeniden izlenebilir olur."))return;
+  const r=await api("/api/izlenenler/sifirla","POST");toast(r.silinen+" kayıt silindi");izlenenler();}
+
+// ------------------------------------------------ uyku saati
+function tarih(t){const d=new Date(t*1000);return d.toLocaleString("tr-TR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});}
+async function uyku(){
+  const u=await api("/api/uyku");
+  $("uykuDurum").textContent = u.simdi_aktif ? "🌙 Şu an uyku saati" : (u.aktif ? "✅ Her gün "+u.bas+" – "+u.bit : "⬜ Kapalı");
+  let ek=[];
+  if(u.atla_bitis) ek.push("⏭ Bu gece atlandı ("+tarih(u.atla_bitis)+"'e kadar)");
+  if(u.elle_bitis) ek.push("▶️ Elle başlatıldı ("+tarih(u.elle_bitis)+"'e kadar)");
+  if(u.yuklu===false) ek.push("⚠️ Uyku Saati uygulaması TV'de kurulu değil");
+  $("uykuEk").innerHTML=ek.map(esc).join("<br>");
+  $("u-aktif").classList.toggle("acik",u.aktif); $("u-israr").classList.toggle("acik",u.israr);
+  saatYaz("u-bas",u.bas); saatYaz("u-bit",u.bit); $("u-baslik").value=u.baslik; $("u-mesaj").value=u.mesaj;
+  uykuUyar(u.bas,u.bit);
+  $("u-kapat").value=String(u.kapat_dk);
+}
+async function uykuDegis(alan,el){const yeni=!el.classList.contains("acik");await api("/api/uyku","POST",{[alan]:yeni});toast(yeni?"Açıldı":"Kapatıldı");uyku();}
+function saatYaz(id,hs){const[h,m]=hs.split(":");$(id+"-s").value=h;const d=$(id+"-d");
+  if(![...d.options].some(o=>o.value===m)){const o=document.createElement("option");o.value=o.textContent=m;d.appendChild(o);}d.value=m;}
+function saatOku(id){return $(id+"-s").value+":"+$(id+"-d").value;}
+function uykuUyar(b,e){const h=+b.split(":")[0];
+  $("uykuUyari").textContent=(h>=5&&h<17)?"⚠️ Başlangıç "+b+" sabah/öğlen saati. Akşam için ör. 21:00 seçin; yoksa uyku ekranı gün boyu açılır.":"";}
+async function uykuKaydet(){
+  const u=await api("/api/uyku","POST",{bas:saatOku("u-bas"),bit:saatOku("u-bit"),baslik:$("u-baslik").value,mesaj:$("u-mesaj").value,kapat_dk:+$("u-kapat").value});
+  toast("✅ Kaydedildi: "+u.bas+" – "+u.bit);uyku();
+}
+async function uykuIslem(n){await api("/api/uyku/"+n,"POST");toast(n==="simdi"?"Uyku saati başlatılıyor":"Bu gece uyku saati uygulanmayacak");setTimeout(uyku,1500);}
+
+// ------------------------------------------------ günlük
+async function gunluk(){const l=await api("/api/log?n=200");$("log").textContent=l.slice().reverse().join("\n")||"—";}
+
+// ------------------------------------------------ ayarlar
+async function ayarlar(){
+  const a=await api("/api/ayarlar"); D=await api("/api/durum");
+  $("a-ip").value=a.evde.ip||"";
+  $("a-bekleme").value=a.evde.bekleme_dk; $("a-aralik").value=a.aralik; $("a-limit").value=a.varsayilan_limit;
+  $("a-bil").classList.toggle("acik",a.tg_bildirim);
+}
+async function ayarKaydet(){
+  await api("/api/ayarlar","POST",{aralik:+$("a-aralik").value,varsayilan_limit:+$("a-limit").value,evde:{ip:$("a-ip").value,bekleme_dk:+$("a-bekleme").value}});
+  toast("Kaydedildi");
+}
+async function telefonTest(){
+  $("testSonuc").textContent="Test ediliyor…";
+  const r=await api("/api/telefon_test","POST");
+  const ad={ipv4:"IPv4 ping",ipv6:"IPv6 ping",mac:"MAC (ARP)"};
+  $("testSonuc").innerHTML=Object.keys(r.ayrinti).map(k=>(r.ayrinti[k]?"✅ ":"❌ ")+ad[k]).join(" · ")+"<br>"+(r.bulundu?"🏠 Telefon ağda ("+esc(r.kaynak)+")":"🚶 Telefon görünmüyor");
+}
+async function ac_kapa(alan,el){const yeni=!el.classList.contains("acik");await api("/api/ayarlar","POST",{[alan]:yeni});el.classList.toggle("acik",yeni);toast(yeni?"Açıldı":"Kapatıldı");}
+let zamanlayici=null;
+async function basla(){
+   $("uygulama").classList.remove("gizli");
+  await yenile().catch(()=>{});
+  clearInterval(zamanlayici);
+  zamanlayici=setInterval(()=>{ if(!document.hidden && !$("s-durum").classList.contains("gizli")) yenile().catch(()=>{}); },10000);
+}
+basla();
+</script>
+</body>
+</html>
